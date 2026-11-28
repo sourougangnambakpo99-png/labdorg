@@ -821,28 +821,29 @@
     #modalContent.is-playing .ext-wrap:hover .ext-hover{opacity:1 !important; pointer-events:auto;}
   }
   #modalContent.is-playing.show-ctrl .video-tile .ext-play, #modalContent.is-playing.show-ctrl .ext-wrap .ext-hover{opacity:1 !important; pointer-events:auto;}
-  /* Logo pendant la lecture : petite pastille permanente + grand logo animé qui revient de temps en temps */
+  /* Logo pendant la lecture : version compacte permanente (logo + nom en petit, dans le coin) qui s'agrandit de temps en temps
+     avec une animation (ressort, onde autour du logo, vague dans les lettres, trait qui se dessine, fond sombre), puis se réduit de nouveau. */
   .watermark-large i, .fs-mark i{font-style:normal; display:inline-block;}
+  .watermark-large, .fs-mark{isolation:isolate;}
   .watermark-large .wm-text, .fs-mark > span{position:relative;}
-  .mark-mini{position:absolute; top:max(10px, calc(var(--fs-w, 360px) * 0.022)); right:max(10px, calc(var(--fs-w, 360px) * 0.022)); width:max(28px, calc(var(--fs-w, 360px) * 0.05)); height:max(28px, calc(var(--fs-w, 360px) * 0.05)); z-index:6; pointer-events:none; opacity:0; transform:scale(0.3); transition:opacity .35s ease, transform .45s cubic-bezier(.2,1.4,.4,1);}
-  .mark-mini img{width:100%; height:100%; display:block; border-radius:50%; object-fit:cover; border:max(2px, calc(var(--fs-w, 360px) * 0.004)) solid rgba(255,255,255,0.95); box-sizing:border-box; box-shadow:0 2px 8px rgba(0,0,0,0.45);}
-  .mk-cycle .mark-mini{opacity:0.92; transform:scale(1);}
-  .mk-cycle.mk-big .mark-mini{opacity:0; transform:scale(0.3);}
-  .mk-cycle .watermark-large, .mk-cycle .fs-mark{opacity:0 !important; transition:opacity .4s ease;}
-  .mk-cycle .watermark-large.mk-in, .mk-cycle .watermark-large.mk-out, .mk-cycle .fs-mark.mk-in, .mk-cycle .fs-mark.mk-out{opacity:1 !important; transition:none;}
-  .mk-in img{animation:mkLogoIn .75s cubic-bezier(.2,1.3,.35,1) both;}
-  .mk-in i{animation:mkLetterIn .5s cubic-bezier(.2,.9,.3,1) both; animation-delay:calc(.35s + var(--i) * .075s);}
-  .mk-in .wm-text::after, .fs-mark.mk-in > span::after{content:''; position:absolute; left:0; bottom:-0.22em; height:max(2px, 0.09em); border-radius:2px; background:linear-gradient(90deg, var(--teal, #2f9e8f), #fff); animation:mkLine 1.6s ease both; animation-delay:.3s;}
-  .mk-out img{animation:mkLogoOut .5s ease-in .35s both;}
-  .mk-out i{animation:mkLetterOut .35s ease both; animation-delay:calc((7 - var(--i)) * .04s);}
-  @keyframes mkLogoIn{0%{transform:scale(.15) rotate(-140deg); opacity:0;} 60%{transform:scale(1.12) rotate(8deg); opacity:1;} 100%{transform:scale(1) rotate(0); opacity:1;}}
-  @keyframes mkLogoOut{0%{transform:scale(1) rotate(0); opacity:1;} 100%{transform:scale(.15) rotate(140deg); opacity:0;}}
-  @keyframes mkLetterIn{0%{opacity:0; transform:translateY(.7em) scale(.7); filter:blur(5px);} 100%{opacity:1; transform:none; filter:blur(0);}}
-  @keyframes mkLetterOut{0%{opacity:1; transform:none; filter:blur(0);} 100%{opacity:0; transform:translateY(-.6em) scale(.7); filter:blur(4px);}}
-  @keyframes mkLine{0%{width:0; opacity:1;} 70%{width:100%; opacity:1;} 100%{width:100%; opacity:0;}}
+  .watermark-large::before, .fs-mark::before{content:''; position:absolute; z-index:-1; inset:-0.5em -0.85em; border-radius:999px; background:linear-gradient(90deg, rgba(6,14,28,0), rgba(6,14,28,0.5) 30%, rgba(6,14,28,0.62)); opacity:0; transition:opacity .5s ease;}
+  .mk-cycle .watermark-large, .mk-cycle .fs-mark{transform:scale(var(--mk-k, 0.5)); transform-origin:top right; opacity:0.9; transition:transform .7s cubic-bezier(.5,0,.2,1), opacity .4s ease;}
+  .mk-cycle .watermark-large.mk-in, .mk-cycle .fs-mark.mk-in{transform:scale(1); opacity:1; transition:transform .95s cubic-bezier(.2,1.35,.35,1), opacity .3s ease;}
+  .mk-in::before{opacity:1; transition:opacity .5s ease .25s;}
+  .mk-in img{animation:mkRing 1.2s ease-out .2s both;}
+  .mk-in i{animation:mkWave .9s ease both; animation-delay:calc(.55s + var(--i) * .07s);}
+  .watermark-large .wm-text::after, .fs-mark > span::after{content:''; position:absolute; left:0; right:0; bottom:-0.24em; height:max(2px, 0.09em); border-radius:2px; background:linear-gradient(90deg, var(--teal, #2f9e8f), #fff); transform:scaleX(0); transform-origin:right; transition:transform .45s ease;}
+  .mk-in .wm-text::after, .fs-mark.mk-in > span::after{transform:scaleX(1); transform-origin:left; transition:transform .7s cubic-bezier(.2,.8,.2,1) .45s;}
+  @keyframes mkRing{0%{box-shadow:0 0 0 0 rgba(255,255,255,0.8), 0 3px 12px rgba(0,0,0,0.45);} 100%{box-shadow:0 0 0 calc(var(--fs-w, 360px) * 0.05) rgba(255,255,255,0), 0 3px 12px rgba(0,0,0,0.45);}}
+  @keyframes mkWave{0%, 100%{transform:none; color:inherit;} 45%{transform:translateY(-0.3em) scale(1.18); color:#9be8db; text-shadow:0 0 0.6em rgba(111,224,205,0.9);}}
   /* Indication « +5 s / −5 s » quand on utilise les flèches du clavier */
   #seekHint{position:fixed; left:50%; bottom:16%; transform:translateX(-50%); z-index:100000; background:rgba(0,0,0,0.68); color:#fff; padding:7px 16px; border-radius:999px; font:800 1rem 'Space Grotesk', sans-serif; pointer-events:none; animation:seekHintAnim .75s ease both;}
   @keyframes seekHintAnim{0%{opacity:0; transform:translateX(-50%) scale(.85);} 15%{opacity:1; transform:translateX(-50%) scale(1);} 80%{opacity:1;} 100%{opacity:0;}}
+  /* Minuterie « 1:23 / 4:56 » visible sur toutes les vidéos (site, affichage moyen, affichage en grand) */
+  .vt-time{position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5; padding:2px 8px; border-radius:6px; background:rgba(0,0,0,0.58); color:#fff; font:700 0.72rem/1.35 'Space Grotesk', sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.02em; pointer-events:none; white-space:nowrap;}
+  @media (min-width:900px){ .vt-time{font-size:0.8rem;} }
+  #fsViewer .vt-time{font-size:0.9rem; bottom:16px;}
+  #fsViewer .fs-iframe .vt-time{bottom:62px;}      /* au-dessus de la barre de commandes de YouTube */
   /* Barre de progression maniable : zone de toucher plus large, poignée visible au survol / pendant le glissement */
   .ext-bar, .tile-progress{touch-action:none; cursor:pointer;}
   .ext-bar{height:22px;}
@@ -1523,10 +1524,19 @@ document.addEventListener('load', e => {
   hello(); setTimeout(hello, 400); setTimeout(hello, 1500);
 }, true);
 // Barre de progression de lecture des vidéos YouTube / Vimeo (partout : sur le site, en affichage moyen) et clic pour avancer / reculer.
+function fmtTime(sec){
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), r = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(r).padStart(2, '0');
+}
+// Met à jour la barre de progression ET la minuterie (« 1:23 / 4:56 ») d'une vidéo.
 function extBarSet(host, cur, dur, force){
-  if(!force && host && host.dataset && host.dataset.scrub === '1') return;     // pendant que la personne glisse la barre, la lecture ne la fait pas reculer
-  const fill = host && host.querySelector('.ext-bar-fill, .tile-progress-fill');
+  if(!host) return;
+  if(!force && host.dataset && host.dataset.scrub === '1') return;     // pendant que la personne glisse la barre, la lecture ne la fait pas reculer
+  const fill = host.querySelector('.ext-bar-fill, .tile-progress-fill');
   if(fill && dur > 0) fill.style.width = Math.max(0, Math.min(100, cur / dur * 100)) + '%';
+  const tm = host.querySelector('.vt-time');
+  if(tm) tm.textContent = fmtTime(cur) + (dur > 0 && isFinite(dur) ? ' / ' + fmtTime(dur) : '');
 }
 // Se placer à un endroit de la vidéo (ratio de 0 à 1). Vidéo fichier : immédiat ; YouTube / Vimeo : envoyé au lecteur (au plus toutes les 150 ms pendant le glissement).
 function extSeekRatio(host, ratio, final){
@@ -1572,15 +1582,16 @@ window.addEventListener('message', ev => {
   const f = Array.prototype.find.call(document.querySelectorAll('iframe'), i => i.contentWindow === ev.source);
   if(!f) return;
   const tile = f.closest('.video-tile');
+  const host = tile || f.closest('.fs-media');
   if(isVM){
-    if(d.event === 'timeupdate' && d.data){ f.dataset.dur = d.data.duration; f.dataset.cur = d.data.seconds; if(tile) extBarSet(tile, d.data.seconds, d.data.duration); }
+    if(d.event === 'timeupdate' && d.data){ f.dataset.dur = d.data.duration; f.dataset.cur = d.data.seconds; if(host) extBarSet(host, d.data.seconds, d.data.duration); }
     return;
   }
   if(d.event === 'infoDelivery' && d.info){
     if(d.info.duration) f.dataset.dur = d.info.duration;
     const dur = parseFloat(f.dataset.dur);
     if(typeof d.info.currentTime === 'number') f.dataset.cur = d.info.currentTime;
-    if(tile && typeof d.info.currentTime === 'number' && dur) extBarSet(tile, d.info.currentTime, dur);
+    if(host && (typeof d.info.currentTime === 'number' || d.info.duration)) extBarSet(host, parseFloat(f.dataset.cur) || 0, dur || 0);
   }
   let st = null;
   if(d.event === 'onStateChange') st = d.info;
@@ -1618,38 +1629,37 @@ function markCycleStart(layer){
   markCycleStop(layer);
   const big = layer.querySelector('.watermark-large, .fs-mark'); if(!big) return;
   const frame = big.parentElement; if(!frame) return;
-  const tx = big.querySelector('.wm-text') || big.querySelector('span');      // texte découpé en lettres, pour les faire apparaître une à une
+  const tx = big.querySelector('.wm-text') || big.querySelector('span');      // texte découpé en lettres, pour la vague d'animation
   if(tx && !tx.dataset.split){
     const t = tx.textContent;
     tx.innerHTML = Array.from(t).map((c, i) => '<i style="--i:' + i + '">' + (c === ' ' ? '&nbsp;' : c) + '</i>').join('');
     tx.dataset.split = '1';
   }
-  let mini = frame.querySelector(':scope > .mark-mini');                       // petite pastille permanente
-  if(!mini){
-    mini = document.createElement('div'); mini.className = 'mark-mini';
-    const im = big.querySelector('img'); mini.innerHTML = '<img alt="" src="' + (im ? im.src : '') + '">';
-    frame.appendChild(mini);
-  }
+  // Taille de la version compacte : logo d'environ 22 à 32 px, avec le nom à côté, proportionnel à la vidéo.
+  const setK = () => {
+    const w = parseFloat(getComputedStyle(frame).getPropertyValue('--fs-w')) || frame.clientWidth || 360;
+    const lb = Math.max(44, w * 0.085), lc = Math.max(22, Math.min(32, w * 0.028));
+    frame.style.setProperty('--mk-k', (lc / lb).toFixed(3));
+  };
+  setK();
   const TICK = 250;
   const st = { big, frame, phase:'mini', played:0, next:1200, until:0, timer:null };
   st.timer = setInterval(() => {
     if(!layer.isConnected || !layer.classList.contains('is-playing')){ markCycleStop(layer); return; }
     if(frame.classList.contains('mark-top-out')){                              // logo dans le noir au-dessus de la vidéo : il reste grand et fixe
-      frame.classList.remove('mk-cycle', 'mk-big'); big.classList.remove('mk-in', 'mk-out'); st.phase = 'mini'; return;
+      frame.classList.remove('mk-cycle'); big.classList.remove('mk-in'); st.phase = 'mini'; return;
     }
-    frame.classList.add('mk-cycle');
+    frame.classList.add('mk-cycle'); setK();
     st.played += TICK;
     const D = markVideoDuration(layer);
-    if(st.phase === 'mini' && st.played >= st.next){                           // le grand logo arrive
-      st.phase = 'in'; st.until = st.played + 1800;
-      big.classList.remove('mk-out'); frame.classList.add('mk-big'); void big.offsetWidth; big.classList.add('mk-in');
-    } else if(st.phase === 'in' && st.played >= st.until){                     // il reste affiché
-      st.phase = 'hold'; st.until = st.played + Math.max(4000, Math.min(7000, D * 40));
-    } else if(st.phase === 'hold' && st.played >= st.until){                   // il repart
+    if(st.phase === 'mini' && st.played >= st.next){                           // le logo grandit (même logo, qui s'agrandit depuis le coin)
+      st.phase = 'in'; st.until = st.played + 1500 + Math.max(3500, Math.min(6500, D * 40));
+      big.classList.add('mk-in');
+    } else if(st.phase === 'in' && st.played >= st.until){                     // il se réduit de nouveau
       st.phase = 'out'; st.until = st.played + 1000;
-      big.classList.remove('mk-in'); void big.offsetWidth; big.classList.add('mk-out');
-    } else if(st.phase === 'out' && st.played >= st.until){                    // la petite pastille revient ; prochain passage selon la durée de la vidéo
-      st.phase = 'mini'; big.classList.remove('mk-out'); frame.classList.remove('mk-big');
+      big.classList.remove('mk-in');
+    } else if(st.phase === 'out' && st.played >= st.until){                    // prochain passage selon la durée de la vidéo
+      st.phase = 'mini';
       st.next = st.played + Math.max(30000, Math.min(120000, D * 1000 / 4));
     }
   }, TICK);
@@ -1659,7 +1669,7 @@ function markCycleStart(layer){
 function markCycleStop(layer){
   const st = layer && layer._mk; if(!st) return;
   clearInterval(st.timer);
-  st.frame.classList.remove('mk-cycle', 'mk-big'); st.big.classList.remove('mk-in', 'mk-out');
+  st.frame.classList.remove('mk-cycle'); st.big.classList.remove('mk-in');
   layer._mk = null;
 }
 // ---------- Flèches du clavier : +5 s / −5 s dans la vidéo en affichage moyen ou grand ----------
@@ -1687,7 +1697,9 @@ function videoSeekBy(delta){
   }catch(e){ return false; }
   f.dataset.cur = t;
   const tile = f.closest('.video-tile');
-  if(tile){ if(dur) extBarSet(tile, t, dur); if(tile.dataset.playing === '0') setTimeout(() => vidCmd(f, 'pause'), 150); }
+  const host = tile || f.closest('.fs-media');
+  if(host) extBarSet(host, t, dur || 0);
+  if(tile && tile.dataset.playing === '0') setTimeout(() => vidCmd(f, 'pause'), 150);
   showSeekHint(delta); return true;
 }
 document.addEventListener('keydown', e => {
@@ -1750,20 +1762,21 @@ function videoTileHTML(src, poster, expandCall, extraStyle, auto){
     return `<div class="video-tile" data-playing="${auto ? '1' : '0'}" style="position:relative; width:100%; height:100%; overflow:hidden; background:#000;">
       <iframe src="${youtubeEmbedSrc(src, auto, true)}" style="${frameStyle} border:0; display:block; pointer-events:none; ${extraStyle||''}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy"></iframe>
       ${expandCall ? `<div title="Agrandir" onclick="event.stopPropagation(); ${expandCall}" style="position:absolute; inset:0; cursor:pointer; z-index:3;"></div>` : ''}
+      <div class="vt-time">0:00</div>
       <div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>
       <button type="button" class="ext-play" title="Lecture / Pause" aria-label="Lecture / Pause" onclick="event.stopPropagation(); toggleExtVideo(this)" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:64px; height:64px; border-radius:50%; background:rgba(0,0,0,0.62); color:#fff; border:2px solid rgba(255,255,255,0.85); cursor:default; z-index:4; display:flex; align-items:center; justify-content:center; padding:0; ">${auto ? EXT_ICON_PAUSE : EXT_ICON_PLAY}</button>
     </div>`;
   }
   return `<div class="video-tile" style="position:relative; width:100%; height:100%;">
-    <video class="tile-video" src="${src}" muted loop autoplay playsinline preload="metadata" poster="${poster || DEFAULT_VIDEO_POSTER}" style="width:100%; height:100%; object-fit:cover; display:block; cursor:pointer; ${extraStyle||''}" onclick="${expandCall}" ontimeupdate="updateTileProgress(this)"></video>
+    <video class="tile-video" src="${src}" muted loop autoplay playsinline preload="metadata" poster="${poster || DEFAULT_VIDEO_POSTER}" style="width:100%; height:100%; object-fit:cover; display:block; cursor:pointer; ${extraStyle||''}" onclick="${expandCall}" ontimeupdate="updateTileProgress(this)" onloadedmetadata="updateTileProgress(this)"></video>
     <div class="tile-progress" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="tile-progress-fill"></div></div>
+    <div class="vt-time">0:00</div>
     <button class="mute-toggle" title="Activer/couper le son" onclick="event.stopPropagation(); toggleTileMute(this)">${ICONS.mute}</button>
     <button class="play-toggle" title="Lecture/Pause" onclick="event.stopPropagation(); toggleTilePlay(this)">${ICONS.pause}</button>
   </div>`;
 }
 function updateTileProgress(vid){
-  const bar = vid.parentElement.querySelector('.tile-progress-fill');
-  if(bar && vid.duration && vid.parentElement.dataset.scrub !== '1') bar.style.width = (vid.currentTime / vid.duration * 100) + '%';
+  extBarSet(vid.parentElement, vid.currentTime, vid.duration);
 }
 function toggleTileMute(btn){
   const vid = btn.parentElement.querySelector('.tile-video');
@@ -2607,8 +2620,8 @@ function openFullMedia(){
     </div>
     <div class="fs-stage">${c.video
       ? (isExternalVideoUrl(c.video)
-          ? `<div class="fs-media fs-iframe"><iframe src="${fsEmbedSrc(c.video)}" style="width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe>${c.isLogo ? '' : fsMark(logo)}</div>`
-          : `<div class="fs-media"><video src="${c.video}" muted loop autoplay playsinline onclick="fsTogglePlay(this)"></video>${fsMark(logo)}</div>`)
+          ? `<div class="fs-media fs-iframe"><iframe src="${fsEmbedSrc(c.video)}" style="width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe><div class="vt-time">0:00</div>${c.isLogo ? '' : fsMark(logo)}</div>`
+          : `<div class="fs-media"><video src="${c.video}" muted loop autoplay playsinline onclick="fsTogglePlay(this)" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)"></video><div class="vt-time">0:00</div><div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>${fsMark(logo)}</div>`)
       : `<div class="fs-media"><img src="${c.src}" alt="">${c.isLogo ? '' : fsMark(logo)}${c.mark ? fsPost(c.mark) : ''}</div>`}</div>
     ${c.video && !isExternalVideoUrl(c.video) ? `<button type="button" class="fs-sound" title="Activer le son" aria-label="Son" onclick="fsToggleMute(this)">${bigIcon('mute')}</button>` : ''}
     ${c.legende ? `<div class="fs-cap">${c.legende}</div>` : ''}`;
@@ -5040,7 +5053,8 @@ function openLightboxData(src, video, legende, isLogoView, key, mark, stamp){
     ? (isExternalVideoUrl(video)
         ? `<div class="ext-wrap" style="position:relative; width:100%; aspect-ratio:16/9; border-radius:8px; overflow:hidden;">${videoTileHTML(video, '', 'openFullMedia()')}<button type="button" class="ext-hover" title="Plein écran" aria-label="Plein écran" onclick="event.stopPropagation(); openFullMedia()" style="position:absolute; top:10px; left:10px; width:42px; height:42px; border-radius:50%; background:rgba(0,0,0,0.62); color:#fff; border:0; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:6;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>`
         : `<div class="lb-video ext-wrap" style="position:relative; display:block; width:fit-content; max-width:100%; margin:0 auto; border-radius:8px; overflow:hidden;">
-            <video src="${video}" muted loop autoplay playsinline preload="auto" onclick="lbTogglePlay(this)" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" style="width:auto; max-width:100%; height:auto; max-height:72vh; object-fit:contain; display:block; cursor:pointer;"></video>
+            <video src="${video}" muted loop autoplay playsinline preload="auto" onclick="lbTogglePlay(this)" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)" style="width:auto; max-width:100%; height:auto; max-height:72vh; object-fit:contain; display:block; cursor:pointer;"></video>
+            <div class="vt-time">0:00</div>
             <div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()" style="z-index:1;"><div class="ext-bar-fill"></div></div>
             <div class="lb-state" style="position:absolute; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none;"><span style="background:rgba(0,0,0,0.55); color:#fff; border-radius:50%; width:58px; height:58px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">&#9654;</span></div>
             <button type="button" class="ext-hover" title="Plein écran" aria-label="Plein écran" onclick="event.stopPropagation(); openFullMedia()" style="position:absolute; bottom:10px; left:10px; width:40px; height:40px; border-radius:50%; background:rgba(0,0,0,0.6); color:#fff; border:0; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;">${BIG_ICON_EXPAND}</button>

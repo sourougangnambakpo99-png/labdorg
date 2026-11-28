@@ -839,6 +839,11 @@
   /* Indication « +5 s / −5 s » quand on utilise les flèches du clavier */
   #seekHint{position:fixed; left:50%; bottom:16%; transform:translateX(-50%); z-index:100000; background:rgba(0,0,0,0.68); color:#fff; padding:7px 16px; border-radius:999px; font:800 1rem 'Space Grotesk', sans-serif; pointer-events:none; animation:seekHintAnim .75s ease both;}
   @keyframes seekHintAnim{0%{opacity:0; transform:translateX(-50%) scale(.85);} 15%{opacity:1; transform:translateX(-50%) scale(1);} 80%{opacity:1;} 100%{opacity:0;}}
+  /* Téléphone : pas de zoom au double appui sur les vidéos ; zones d'appui sur les côtés de la vidéo YouTube en grand */
+  .lb-video video, #fsViewer video{touch-action:manipulation;}
+  .fs-tapzone{display:none; position:absolute; top:12%; bottom:30%; width:28%; z-index:4; touch-action:manipulation; -webkit-tap-highlight-color:transparent;}
+  .fs-tapzone.l{left:0;} .fs-tapzone.r{right:0;}
+  @media (hover:none){ .fs-tapzone{display:block;} }
   /* Minuterie « 1:23 / 4:56 » visible sur toutes les vidéos (site, affichage moyen, affichage en grand) */
   .vt-time{position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5; padding:2px 8px; border-radius:6px; background:rgba(0,0,0,0.58); color:#fff; font:700 0.72rem/1.35 'Space Grotesk', sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.02em; pointer-events:none; white-space:nowrap;}
   @media (min-width:900px){ .vt-time{font-size:0.8rem;} }
@@ -1702,6 +1707,34 @@ function videoSeekBy(delta){
   if(tile && tile.dataset.playing === '0') setTimeout(() => vidCmd(f, 'pause'), 150);
   showSeekHint(delta); return true;
 }
+// ---------- Téléphone : double appui sur le côté gauche / droit de la vidéo = −5 s / +5 s (affichage moyen et grand) ----------
+// Un appui simple garde son rôle habituel (il est seulement attendu 0,3 s pour savoir si un deuxième appui suit). Le milieu de la vidéo n'est pas concerné.
+let tapState = { t:0, side:0, timer:null };
+function tapSeek(ev, hostEl, onSingle){
+  if(!window.matchMedia('(hover: none)').matches){ onSingle(); return; }         // PC : clic habituel ; ce sont les flèches du clavier qui sautent
+  const r = hostEl.getBoundingClientRect();
+  const rx = (ev.clientX - r.left) / (r.width || 1);
+  const side = rx < 0.4 ? -1 : (rx > 0.6 ? 1 : 0);
+  if(side === 0){ clearTimeout(tapState.timer); tapState.timer = null; onSingle(); return; }
+  const now = Date.now();
+  if(tapState.timer && side === tapState.side && now - tapState.t < 320){      // deuxième appui du même côté
+    clearTimeout(tapState.timer); tapState.timer = null;
+    videoSeekBy(side * 5);
+    return;
+  }
+  clearTimeout(tapState.timer);
+  tapState = { t: now, side, timer: setTimeout(() => { tapState.timer = null; onSingle(); }, 300) };
+}
+// Vignette YouTube / Vimeo : sur le site un clic ouvre l'affichage moyen comme avant ; dans les fenêtres moyen / grand, le double appui saute.
+function extOverlayTap(ev, el, single){
+  if(!el.closest('#modalContent, #fsViewer')){ single(); return; }
+  tapSeek(ev, el, single);
+}
+// Affichage en grand, vidéo YouTube : un appui simple sur les côtés lance / met en pause (le milieu et le bas restent ceux de YouTube).
+function fsIframeToggle(){
+  const v = document.getElementById('fsViewer'); if(!v) return;
+  vidCmd(v.querySelector('iframe'), v.classList.contains('is-playing') ? 'pause' : 'play');
+}
 document.addEventListener('keydown', e => {
   if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
   if(e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1761,7 +1794,7 @@ function videoTileHTML(src, poster, expandCall, extraStyle, auto){
     const frameStyle = auto ? 'position:absolute; top:0; left:-17.5%; width:135%; height:100%;' : 'width:100%; height:100%;';
     return `<div class="video-tile" data-playing="${auto ? '1' : '0'}" style="position:relative; width:100%; height:100%; overflow:hidden; background:#000;">
       <iframe src="${youtubeEmbedSrc(src, auto, true)}" style="${frameStyle} border:0; display:block; pointer-events:none; ${extraStyle||''}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy"></iframe>
-      ${expandCall ? `<div title="Agrandir" onclick="event.stopPropagation(); ${expandCall}" style="position:absolute; inset:0; cursor:pointer; z-index:3;"></div>` : ''}
+      ${expandCall ? `<div title="Agrandir" onclick="event.stopPropagation(); extOverlayTap(event, this, () => { ${expandCall} })" style="position:absolute; inset:0; cursor:pointer; z-index:3; touch-action:manipulation;"></div>` : ''}
       <div class="vt-time">0:00</div>
       <div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>
       <button type="button" class="ext-play" title="Lecture / Pause" aria-label="Lecture / Pause" onclick="event.stopPropagation(); toggleExtVideo(this)" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:64px; height:64px; border-radius:50%; background:rgba(0,0,0,0.62); color:#fff; border:2px solid rgba(255,255,255,0.85); cursor:default; z-index:4; display:flex; align-items:center; justify-content:center; padding:0; ">${auto ? EXT_ICON_PAUSE : EXT_ICON_PLAY}</button>
@@ -2620,8 +2653,8 @@ function openFullMedia(){
     </div>
     <div class="fs-stage">${c.video
       ? (isExternalVideoUrl(c.video)
-          ? `<div class="fs-media fs-iframe"><iframe src="${fsEmbedSrc(c.video)}" style="width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe><div class="vt-time">0:00</div>${c.isLogo ? '' : fsMark(logo)}</div>`
-          : `<div class="fs-media"><video src="${c.video}" muted loop autoplay playsinline onclick="fsTogglePlay(this)" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)"></video><div class="vt-time">0:00</div><div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>${fsMark(logo)}</div>`)
+          ? `<div class="fs-media fs-iframe"><iframe src="${fsEmbedSrc(c.video)}" style="width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe><div class="fs-tapzone l" onclick="tapSeek(event, this.parentElement, fsIframeToggle)"></div><div class="fs-tapzone r" onclick="tapSeek(event, this.parentElement, fsIframeToggle)"></div><div class="vt-time">0:00</div>${c.isLogo ? '' : fsMark(logo)}</div>`
+          : `<div class="fs-media"><video src="${c.video}" muted loop autoplay playsinline onclick="tapSeek(event, this, () => fsTogglePlay(this))" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)"></video><div class="vt-time">0:00</div><div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>${fsMark(logo)}</div>`)
       : `<div class="fs-media"><img src="${c.src}" alt="">${c.isLogo ? '' : fsMark(logo)}${c.mark ? fsPost(c.mark) : ''}</div>`}</div>
     ${c.video && !isExternalVideoUrl(c.video) ? `<button type="button" class="fs-sound" title="Activer le son" aria-label="Son" onclick="fsToggleMute(this)">${bigIcon('mute')}</button>` : ''}
     ${c.legende ? `<div class="fs-cap">${c.legende}</div>` : ''}`;
@@ -5053,7 +5086,7 @@ function openLightboxData(src, video, legende, isLogoView, key, mark, stamp){
     ? (isExternalVideoUrl(video)
         ? `<div class="ext-wrap" style="position:relative; width:100%; aspect-ratio:16/9; border-radius:8px; overflow:hidden;">${videoTileHTML(video, '', 'openFullMedia()')}<button type="button" class="ext-hover" title="Plein écran" aria-label="Plein écran" onclick="event.stopPropagation(); openFullMedia()" style="position:absolute; top:10px; left:10px; width:42px; height:42px; border-radius:50%; background:rgba(0,0,0,0.62); color:#fff; border:0; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:6;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></div>`
         : `<div class="lb-video ext-wrap" style="position:relative; display:block; width:fit-content; max-width:100%; margin:0 auto; border-radius:8px; overflow:hidden;">
-            <video src="${video}" muted loop autoplay playsinline preload="auto" onclick="lbTogglePlay(this)" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)" style="width:auto; max-width:100%; height:auto; max-height:72vh; object-fit:contain; display:block; cursor:pointer;"></video>
+            <video src="${video}" muted loop autoplay playsinline preload="auto" onclick="tapSeek(event, this, () => lbTogglePlay(this))" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)" style="width:auto; max-width:100%; height:auto; max-height:72vh; object-fit:contain; display:block; cursor:pointer;"></video>
             <div class="vt-time">0:00</div>
             <div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()" style="z-index:1;"><div class="ext-bar-fill"></div></div>
             <div class="lb-state" style="position:absolute; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none;"><span style="background:rgba(0,0,0,0.55); color:#fff; border-radius:50%; width:58px; height:58px; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">&#9654;</span></div>

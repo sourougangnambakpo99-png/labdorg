@@ -1062,12 +1062,13 @@
   .vb svg{width:18px; height:18px; flex:none;}
   .vb-sp{flex:1; min-width:6px;}
   @media (max-width:600px){ .vbar{gap:5px;} .vb{min-width:38px; padding:0 9px;} .vb.vt-pip span{display:none;} }
-  .fs-vbar{position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:30; pointer-events:auto; max-width:calc(100vw - 120px); transition:opacity .2s ease;}
+  .fs-band{flex:none; height:54px; display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:0 60px; background:#000;}
+  .fs-vbar{position:relative; pointer-events:auto; max-width:100%; transition:opacity .2s ease;}
   .fs-vbar .vbar{margin:0; flex-wrap:nowrap; padding:6px; border-radius:999px; background:rgba(20,20,22,0.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.16);}
   .fs-vbar .vb{height:36px; background:rgba(255,255,255,0.12); color:#fff;}
   .fs-vbar .vb:hover{background:rgba(255,255,255,0.26);}
   .fs-vbar .vb-sp{display:none;}
-  @media (max-width:600px){ .fs-vbar{left:10px; transform:none; max-width:calc(100vw - 74px);} .fs-vbar .vb{min-width:34px; padding:0 8px;} }
+  @media (max-width:600px){ .fs-band{justify-content:flex-start; padding:0 56px 0 10px;} .fs-vbar .vb{min-width:34px; padding:0 8px;} }
   html body #fsViewer.mk-focus .fs-vbar{opacity:0 !important; pointer-events:none !important; transition:opacity .03s linear;}
   /* Signe de vitesse / de son au centre de la vidéo */
   .vsign{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); z-index:9; display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; background:rgba(0,0,0,0.66); color:#fff; font:800 1.15rem 'Space Grotesk', sans-serif; pointer-events:none; white-space:nowrap; animation:vsignAnim 1s ease-out both;}
@@ -3171,9 +3172,9 @@ function openFullMedia(){
   o.id = 'fsViewer';
   o.innerHTML = `
     <div class="fs-top">
-      ${c.video ? '<div class="fs-vbar">' + vbarHTML() + '</div>' : ''}
       <button type="button" class="fs-close" aria-label="Fermer" onclick="closeFullMedia()">&#10005;</button>
     </div>
+    ${c.video ? '<div class="fs-band"><div class="fs-vbar">' + vbarHTML() + '</div></div>' : ''}
     <div class="fs-stage">${c.video
       ? (isExternalVideoUrl(c.video)
           ? `<div class="fs-media fs-iframe"><iframe src="${fsEmbedSrc(c.video)}" style="width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe><div class="fs-tapzone l" onclick="tapSeek(event, this.parentElement, fsIframeToggle)"></div><div class="fs-tapzone r" onclick="tapSeek(event, this.parentElement, fsIframeToggle)"></div>${c.isLogo ? '' : fsMark(logo)}</div>`

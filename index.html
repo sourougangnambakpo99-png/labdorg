@@ -559,8 +559,12 @@
   .tile-admin button{width:24px; height:24px; border-radius:50%; background:rgba(11,28,51,0.8); color:#fff; border:none; display:flex; align-items:center; justify-content:center; font-size:0.68rem;}
   .tile-admin button.del{background:#c0392b;}
   .video-tile .ext-play{opacity:0; transition:opacity .06s ease;}
-  .video-tile:hover .ext-play{opacity:1; transition:opacity .1s ease;}
-  .video-tile:hover[data-playing="1"] .ext-play{opacity:0.7;}
+  @media (hover:hover){
+    .video-tile:hover .ext-play{opacity:1; transition:opacity .1s ease;}
+    .video-tile:hover[data-playing="1"] .ext-play{opacity:0.7;}
+  }
+  .video-tile[data-playing="1"] .ext-play{opacity:0; transition:opacity .05s ease;}
+  @media (hover:hover){ .video-tile[data-playing="1"]:hover .ext-play{opacity:0.7;} }
   .ext-wrap .ext-hover{opacity:0; transition:opacity .06s ease;}
   .ext-wrap:hover .ext-hover{opacity:1; transition:opacity .1s ease;}
   @media (hover:none){ .video-tile[data-playing="0"] .ext-play, .ext-wrap .ext-hover{opacity:1;} }
@@ -706,7 +710,8 @@
   #fsViewer{position:fixed; inset:0; z-index:9000; background:#000; display:flex; flex-direction:column;}
   #fsViewer .fs-top{position:absolute; top:0; left:0; right:0; z-index:2; display:flex; align-items:center; justify-content:space-between; padding:12px 14px; pointer-events:none;}
   #fsViewer .fs-top .fs-close{pointer-events:auto; background:rgba(0,0,0,0.55);}
-  #fsViewer .fs-top{justify-content:flex-end;}
+  #fsViewer .fs-top{justify-content:flex-start;}
+  #fsViewer .fs-top .fs-close{margin-left:auto;}
   /* ----- Fenêtre d'anniversaire (ouverture du site) + bulle dans le coin ----- */
   #bdayModal{position:fixed; inset:0; z-index:9500; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(8,20,24,0.72); overflow:hidden;}
   #bdayModal.closing{background:rgba(8,20,24,0); transition:background .5s;}
@@ -858,6 +863,30 @@
   @keyframes mkSpinOut{0%{transform:rotate(0);} 100%{transform:rotate(360deg);}}
   @keyframes mkAssemble{0%{opacity:0; transform:translate(var(--dx), var(--dy)) rotate(var(--r)) scale(0.2); filter:blur(6px);} 65%{opacity:1; transform:translate(0, 0) rotate(18deg) scale(1.25); filter:blur(0);} 100%{opacity:1; transform:none; filter:blur(0);}}
   @keyframes mkFlip{0%{transform:perspective(300px) rotateX(0);} 50%{transform:perspective(300px) rotateX(90deg); opacity:0.35;} 100%{transform:perspective(300px) rotateX(360deg); opacity:1;}}
+  /* Outils vidéo : vitesse de lecture + lecture en miniature */
+  .vtools{display:flex; gap:8px; justify-content:center; align-items:center; margin-top:8px;}
+  .vt-wrap{position:relative;}
+  .vt-btn{display:inline-flex; align-items:center; gap:6px; border:0; border-radius:999px; padding:6px 12px; background:#eef2f5; color:var(--navy, #12304d); font:700 0.8rem 'Space Grotesk', sans-serif; cursor:pointer;}
+  .vt-btn svg{width:16px; height:16px; flex:none;}
+  .vt-menu{position:absolute; bottom:calc(100% + 6px); left:0; z-index:20; display:flex; flex-direction:column; min-width:112px; padding:4px; background:#fff; border-radius:10px; box-shadow:0 6px 22px rgba(0,0,0,0.28);}
+  .vt-menu button{border:0; background:none; text-align:left; padding:7px 10px; border-radius:7px; font:600 0.85rem 'Space Grotesk', sans-serif; color:#12304d; cursor:pointer;}
+  .vt-menu button.on{background:#e3f4f1; font-weight:800;}
+  #fsViewer .fs-top .vtools{pointer-events:auto; margin:0;}
+  #fsViewer .vt-btn{background:rgba(0,0,0,0.55); color:#fff;}
+  #fsViewer .vt-menu{bottom:auto; top:calc(100% + 6px); background:#1d1d1d;}
+  #fsViewer .vt-menu button{color:#fff;} #fsViewer .vt-menu button.on{background:rgba(255,255,255,0.18);}
+  /* Minute au survol de la barre de progression */
+  #barTip{position:fixed; z-index:100001; display:none; transform:translate(-50%, -100%); padding:3px 8px; border-radius:6px; background:rgba(0,0,0,0.85); color:#fff; font:700 0.75rem 'Space Grotesk', sans-serif; font-variant-numeric:tabular-nums; pointer-events:none; white-space:nowrap;}
+  /* Animation du logo : les autres éléments (boutons, minuterie, bandeau) partent d'abord, vite, pour que l'attention reste sur le logo */
+  html body #modalContent.is-playing .video-tile .ext-play, html body #modalContent.is-playing .ext-wrap .ext-hover, html body #modalContent.is-playing .video-tile .vt-time, html body #modalContent.is-playing .post-mark{transition:opacity .1s ease !important;}
+  html body #modalContent.is-playing.mk-focus .video-tile .ext-play, html body #modalContent.is-playing.mk-focus .ext-wrap .ext-hover, html body #modalContent.is-playing.mk-focus .video-tile .vt-time, html body #modalContent.is-playing.mk-focus .post-mark{opacity:0 !important; pointer-events:none !important;}
+  /* Téléphone : le logo en grand est plus gros, pour que l'animation se remarque */
+  @media (max-width:600px){
+    .modal-box.vfit [data-vfit] .watermark-large img{width:max(56px, calc(var(--fs-w, 360px) * 0.15)); height:max(56px, calc(var(--fs-w, 360px) * 0.15));}
+    .modal-box.vfit [data-vfit] .watermark-large .wm-text{font-size:max(26px, calc(var(--fs-w, 360px) * 0.07));}
+    #fsViewer .fs-mark img{width:max(56px, calc(var(--fs-w, 360px) * 0.15)); height:max(56px, calc(var(--fs-w, 360px) * 0.15));}
+    #fsViewer .fs-mark{font-size:max(26px, calc(var(--fs-w, 360px) * 0.07));}
+  }
   /* Indication « +5 s / −5 s » quand on utilise les flèches du clavier */
   #seekHint{position:fixed; left:50%; bottom:16%; transform:translateX(-50%); z-index:100000; background:rgba(0,0,0,0.68); color:#fff; padding:7px 16px; border-radius:999px; font:800 1rem 'Space Grotesk', sans-serif; pointer-events:none; animation:seekHintAnim .75s ease both;}
   @keyframes seekHintAnim{0%{opacity:0; transform:translateX(-50%) scale(.85);} 15%{opacity:1; transform:translateX(-50%) scale(1);} 80%{opacity:1;} 100%{opacity:0;}}
@@ -869,6 +898,8 @@
   /* Minuterie « 1:23 / 4:56 » visible sur toutes les vidéos (site, affichage moyen, affichage en grand) */
   .vt-time{position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5; padding:2px 8px; border-radius:6px; background:rgba(0,0,0,0.58); color:#fff; font:700 0.72rem/1.35 'Space Grotesk', sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.02em; pointer-events:none; white-space:nowrap; transition:opacity .25s ease;}
   @media (min-width:900px){ .vt-time{font-size:0.8rem;} }
+  .video-tile[data-playing="1"] .vt-time{opacity:0; transition:opacity .05s ease;}
+  @media (hover:hover){ .video-tile[data-playing="1"]:hover .vt-time{opacity:1; transition:opacity .1s ease;} }
   #modalContent.is-playing .video-tile .vt-time{opacity:0;}
   @media (hover:hover){ #modalContent.is-playing .video-tile:hover .vt-time{opacity:1;} }
   #modalContent.is-playing.show-ctrl .video-tile .vt-time{opacity:1;}
@@ -1678,12 +1709,14 @@ function markCycleStart(layer){
   // Taille de la version compacte : logo d'environ 22 à 32 px, avec le nom à côté, proportionnel à la vidéo.
   const setK = () => {
     const w = parseFloat(getComputedStyle(frame).getPropertyValue('--fs-w')) || frame.clientWidth || 360;
-    const lb = Math.max(44, w * 0.085), lc = Math.max(22, Math.min(32, w * 0.028));
+    const im = big.querySelector('img');
+    const lb = (im && im.offsetWidth) || Math.max(44, w * 0.085), lc = Math.max(22, Math.min(32, w * 0.028));
     frame.style.setProperty('--mk-k', (lc / lb).toFixed(3));
+    const fx = big.querySelector(':scope > .mk-fx'); if(fx) fx.style.setProperty('--lg', lb + 'px');
   };
   setK();
   const TICK = 250;
-  const st = { big, frame, phase:'mini', played:0, next:1200, until:0, timer:null };
+  const st = { big, frame, phase:'mini', played:0, next:800, until:0, timer:null };
   st.timer = setInterval(() => {
     if(!layer.isConnected || !layer.classList.contains('is-playing')){ markCycleStop(layer); return; }
     if(frame.classList.contains('mark-top-out')){                              // logo dans le noir au-dessus de la vidéo : il reste grand et fixe
@@ -1692,14 +1725,17 @@ function markCycleStart(layer){
     frame.classList.add('mk-cycle'); setK();
     st.played += TICK;
     const D = markVideoDuration(layer);
-    if(st.phase === 'mini' && st.played >= st.next){                           // le logo grandit (même logo, qui s'agrandit depuis le coin)
+    if(st.phase === 'mini' && st.played >= st.next){                           // d'abord, les autres éléments (boutons, minuterie, bandeau) s'effacent vite
+      st.phase = 'pre'; st.until = st.played + 500;
+      layer.classList.add('mk-focus');
+    } else if(st.phase === 'pre' && st.played >= st.until){                    // puis le logo grandit (même logo, qui s'agrandit depuis le coin)
       st.phase = 'in'; st.until = st.played + 3400 + Math.max(3500, Math.min(6500, D * 40));
       big.classList.add('mk-in');
     } else if(st.phase === 'in' && st.played >= st.until){                     // il se réduit de nouveau
       st.phase = 'out'; st.until = st.played + 1900;
       big.classList.remove('mk-in'); void big.offsetWidth; big.classList.add('mk-out');
     } else if(st.phase === 'out' && st.played >= st.until){                    // prochain passage selon la durée de la vidéo
-      st.phase = 'mini'; big.classList.remove('mk-out');
+      st.phase = 'mini'; big.classList.remove('mk-out'); layer.classList.remove('mk-focus');
       st.next = st.played + Math.max(30000, Math.min(120000, D * 1000 / 4));
     }
   }, TICK);
@@ -1709,7 +1745,7 @@ function markCycleStart(layer){
 function markCycleStop(layer){
   const st = layer && layer._mk; if(!st) return;
   clearInterval(st.timer);
-  st.frame.classList.remove('mk-cycle'); st.big.classList.remove('mk-in', 'mk-out');
+  st.frame.classList.remove('mk-cycle'); st.big.classList.remove('mk-in', 'mk-out'); layer.classList.remove('mk-focus');
   layer._mk = null;
 }
 // ---------- Flèches du clavier : +5 s / −5 s dans la vidéo en affichage moyen ou grand ----------
@@ -1742,6 +1778,107 @@ function videoSeekBy(delta){
   if(tile && tile.dataset.playing === '0') setTimeout(() => vidCmd(f, 'pause'), 150);
   showSeekHint(delta); return true;
 }
+// ---------- Vitesse de lecture, lecture en miniature, minute au survol de la barre ----------
+const VT_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const VT_ICON_SPEED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.3 17a10 10 0 1 1 17.4 0"/></svg>';
+const VT_ICON_PIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
+function vtoolsHTML(){
+  return '<div class="vtools"><div class="vt-wrap"><button type="button" class="vt-btn vt-speed" title="Vitesse de lecture" onclick="vtSpeedMenu(this)">' + VT_ICON_SPEED + '<span class="vt-rate">1×</span></button></div>'
+       + '<button type="button" class="vt-btn vt-pip" title="Lire en miniature (pendant que tu utilises une autre appli)" onclick="vtPip(this)">' + VT_ICON_PIP + '<span>Miniature</span></button></div>';
+}
+function addVideoTools(box){
+  if(!box || box.querySelector('.vtools')) return;
+  const first = box.firstElementChild; if(!first) return;
+  first.insertAdjacentHTML('afterend', vtoolsHTML());
+}
+function vtLayer(el){ return el.closest('#modalContent, #fsViewer'); }
+function setVideoRate(layer, r){
+  if(!layer) return;
+  const v = layer.querySelector('video'), f = layer.querySelector('iframe');
+  if(v) v.playbackRate = r;
+  else if(f){
+    try{
+      if(/player\.vimeo\.com/.test(f.src)) f.contentWindow.postMessage(JSON.stringify({ method:'setPlaybackRate', value:r }), '*');
+      else f.contentWindow.postMessage(JSON.stringify({ event:'command', func:'setPlaybackRate', args:[r] }), '*');
+    }catch(e){}
+  }
+  layer.dataset.rate = r;
+  layer.querySelectorAll('.vt-rate').forEach(x => { x.textContent = r + '×'; });
+}
+function vtSpeedMenu(btn){
+  const wrap = btn.parentElement, had = wrap.querySelector('.vt-menu');
+  document.querySelectorAll('.vt-menu').forEach(m => m.remove());
+  if(had) return;
+  const layer = vtLayer(btn), cur = parseFloat(layer && layer.dataset.rate) || 1;
+  const m = document.createElement('div'); m.className = 'vt-menu';
+  m.innerHTML = VT_RATES.map(r => '<button type="button" class="' + (r === cur ? 'on' : '') + '" onclick="vtPickRate(this, ' + r + ')">' + (r === 1 ? 'Normale' : r + '×') + '</button>').join('');
+  wrap.appendChild(m);
+}
+function vtPickRate(b, r){ setVideoRate(vtLayer(b), r); document.querySelectorAll('.vt-menu').forEach(m => m.remove()); }
+document.addEventListener('click', e => { if(!e.target.closest || !e.target.closest('.vt-wrap')) document.querySelectorAll('.vt-menu').forEach(m => m.remove()); });
+
+function vtToast(text){
+  const old = document.getElementById('seekHint'); if(old) old.remove();
+  const h = document.createElement('div'); h.id = 'seekHint'; h.textContent = text; h.style.animationDuration = '2.6s'; h.style.maxWidth = '88vw'; h.style.textAlign = 'center';
+  document.body.appendChild(h); setTimeout(() => h.remove(), 2700);
+}
+function isInPip(v){ return !!v && (document.pictureInPictureElement === v || v.webkitPresentationMode === 'picture-in-picture'); }
+// Lire en miniature : une petite fenêtre flottante qui reste au-dessus des autres applis.
+async function vtPip(btn){
+  const layer = vtLayer(btn); if(!layer) return;
+  const v = layer.querySelector('video');
+  try{
+    if(v){
+      if(isInPip(v)){
+        if(document.pictureInPictureElement === v) await document.exitPictureInPicture(); else v.webkitSetPresentationMode('inline');
+        return;
+      }
+      if(document.pictureInPictureEnabled && !v.disablePictureInPicture){ await v.requestPictureInPicture(); return; }
+      if(v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture')){ v.webkitSetPresentationMode('picture-in-picture'); return; }
+      vtToast('Lecture en miniature indisponible sur ce navigateur.'); return;
+    }
+    const f = layer.querySelector('iframe');
+    if(f && 'documentPictureInPicture' in window){ await pipIframe(f); return; }
+    vtToast('Pour une vidéo YouTube, la miniature n\'est possible que sur ordinateur (Chrome ou Edge).');
+  }catch(e){
+    vtToast('Impossible d\'ouvrir la miniature.');
+  }
+}
+async function pipIframe(f){
+  const cur = Math.floor(parseFloat(f.dataset.cur) || 0);
+  let src = f.src;
+  if(/player\.vimeo\.com/.test(src)) src = src.split('#')[0] + (src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1#t=' + cur + 's';
+  else { const u = new URL(src, location.href); u.searchParams.set('start', cur); u.searchParams.set('autoplay', '1'); u.searchParams.set('controls', '1'); u.searchParams.delete('mute'); src = u.toString(); }
+  const pw = await window.documentPictureInPicture.requestWindow({ width: 480, height: 270 });
+  pw.document.body.style.cssText = 'margin:0; background:#000; overflow:hidden;';
+  const nf = pw.document.createElement('iframe');
+  nf.src = src; nf.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; nf.setAttribute('allowfullscreen', '');
+  nf.style.cssText = 'width:100%; height:100vh; border:0;';
+  pw.document.body.appendChild(nf);
+  vidCmd(f, 'pause');     // la vidéo continue dans la miniature, à l'endroit où elle en était
+}
+// Minute indiquée au survol (ou au glissement) de la barre de progression, sur le site comme en affichage moyen.
+let barTip = null;
+function barTipHide(){ if(barTip) barTip.style.display = 'none'; }
+function barTipShow(bar, ev){
+  const host = bar.parentElement; let dur = 0;
+  const v = host.querySelector('video');
+  if(v) dur = v.duration; else { const f = host.querySelector('iframe'); dur = f ? parseFloat(f.dataset.dur) : 0; }
+  if(!dur || !isFinite(dur)){ barTipHide(); return; }
+  const r = bar.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
+  if(!barTip){ barTip = document.createElement('div'); barTip.id = 'barTip'; document.body.appendChild(barTip); }
+  barTip.textContent = fmtTime(ratio * dur);
+  barTip.style.display = 'block';
+  barTip.style.left = Math.max(28, Math.min(window.innerWidth - 28, ev.clientX)) + 'px';
+  barTip.style.top = (r.top - 4) + 'px';
+}
+document.addEventListener('pointermove', e => {
+  const bar = e.target && e.target.closest ? e.target.closest('.ext-bar, .tile-progress') : null;
+  if(bar) barTipShow(bar, e); else barTipHide();
+});
+document.addEventListener('pointerup', e => { if(e.pointerType !== 'mouse') barTipHide(); });
+document.addEventListener('pointercancel', barTipHide);
 // ---------- Téléphone : double appui sur le côté gauche / droit de la vidéo = −5 s / +5 s (affichage moyen et grand) ----------
 // Un appui simple garde son rôle habituel (il est seulement attendu 0,3 s pour savoir si un deuxième appui suit). Le milieu de la vidéo n'est pas concerné.
 let tapState = { t:0, side:0, timer:null };
@@ -1814,6 +1951,7 @@ window.addEventListener('resize', fitVideoModal);
 function startVideoModal(){
   const ov = document.getElementById('modalOverlay'), box = document.getElementById('modalContent');
   if(ov) ov.classList.add('vfit'); if(box) box.classList.add('vfit');
+  addVideoTools(box);
   fitVideoModal(); requestAnimationFrame(fitVideoModal); setTimeout(fitVideoModal, 250); setTimeout(fitVideoModal, 800);
   const fv = box && box.querySelector('.lb-video video');
   if(fv){
@@ -2684,6 +2822,7 @@ function openFullMedia(){
   o.id = 'fsViewer';
   o.innerHTML = `
     <div class="fs-top">
+      ${c.video ? vtoolsHTML() : ''}
       <button type="button" class="fs-close" aria-label="Fermer" onclick="closeFullMedia()">&#10005;</button>
     </div>
     <div class="fs-stage">${c.video
@@ -2737,7 +2876,7 @@ function fsSizeMark(){
     const st = document.querySelector('#fsViewer .fs-stage');
     const boxH = m.getBoundingClientRect().height, stH = (st && st.clientHeight) || window.innerHeight;
     const gap = (stH - boxH) / 2, need = Math.max(44, (w || 0) * 0.085) + 30;
-    m.classList.toggle('mark-top-out', boxH > 0 && gap >= need);
+    m.classList.remove('mark-top-out');      // le logo reste toujours sur la vidéo (donc l'animation se voit aussi sur téléphone)
   }
 }
 window.addEventListener('resize', () => { if(fsOn) fsSizeMark(); });
@@ -2748,7 +2887,12 @@ function fsToggleMute(btn){
 }
 function closeFullMediaNow(){
   const o = document.getElementById('fsViewer');
-  if(o){ o.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); o.remove(); }
+  if(o){
+    const pipV = Array.from(o.querySelectorAll('video')).find(isInPip);
+    o.querySelectorAll('video').forEach(v => { if(v === pipV) return; v.pause(); v.removeAttribute('src'); v.load(); });
+    if(pipV){ o.style.display = 'none'; o.id = 'fsViewerBg'; pipV.addEventListener('leavepictureinpicture', () => o.remove(), { once:true }); }
+    else o.remove();
+  }
   document.body.style.overflow = '';
   if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{});
   fsOn = false;
@@ -2795,12 +2939,17 @@ function closeModal(){
 function closeModalNow(){
   modalOverlay.classList.remove('open');
   // Arrête toute vidéo lue dans la fenêtre (sinon elle continue de jouer en arrière-plan, invisible).
-  modalContent.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
+  const pipV = Array.from(modalContent.querySelectorAll('video')).find(isInPip);
+  modalContent.querySelectorAll('video').forEach(v => { if(v === pipV) return; v.pause(); v.removeAttribute('src'); v.load(); });
   markCycleStop(modalContent);
   modalContent.classList.remove('is-playing', 'vfit', 'show-ctrl');
   modalOverlay.classList.remove('vfit');
   modalContent.style.maxHeight = '';
-  modalContent.innerHTML = '';
+  if(pipV){   // lecture en miniature en cours : la vidéo reste vivante jusqu'à la fermeture de la miniature
+    pipV.addEventListener('leavepictureinpicture', () => { if(!modalOverlay.classList.contains('open')) modalContent.innerHTML = ''; }, { once:true });
+  } else {
+    modalContent.innerHTML = '';
+  }
   resumeBackgroundVideos();
 }
 modalOverlay.addEventListener('click', e => { if(e.target === modalOverlay) closeModal(); });
@@ -5131,7 +5280,7 @@ function openLightboxData(src, video, legende, isLogoView, key, mark, stamp){
     : `<img id="lb-img-${key.replace(/[^a-z0-9]/gi,'')}" class="lb-img" src="${src}" onclick="openFullMedia()" style="max-width:100%; width:auto; height:auto; border-radius:8px; display:block; cursor:pointer;">`;
   openModal(`
     <div style="text-align:center;">
-      <div class="lb-frame"${video && isExternalVideoUrl(video) ? ' data-vfit="ext"' : ''} style="position:relative; ${video ? (isExternalVideoUrl(video) ? 'display:block; width:min(100%, calc((100dvh - 215px) * 16 / 9)); margin:0 auto;' : 'display:block; width:fit-content; max-width:100%; margin:0 auto;') : 'display:inline-block; max-width:100%;'}">
+      <div class="lb-frame"${video ? (isExternalVideoUrl(video) ? ' data-vfit="ext"' : ' data-vfit="file"') : ''} style="position:relative; ${video ? (isExternalVideoUrl(video) ? 'display:block; width:min(100%, calc((100dvh - 215px) * 16 / 9)); margin:0 auto;' : 'display:block; width:fit-content; max-width:100%; margin:0 auto;') : 'display:inline-block; max-width:100%;'}">
         ${mediaHTML}
         ${!isLogoView ? lightboxWatermarkHTML() : ''}
         ${mark ? `<div class="post-mark">${postMarkHTML(mark)}</div>` : ''}

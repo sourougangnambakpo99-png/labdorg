@@ -826,10 +826,8 @@
   .watermark-large i, .fs-mark i{font-style:normal; display:inline-block;}
   .watermark-large, .fs-mark{isolation:isolate;}
   .watermark-large .wm-text, .fs-mark > span{position:relative;}
-  .watermark-large::before, .fs-mark::before{content:''; position:absolute; z-index:-1; inset:-0.5em -0.85em; border-radius:999px; background:linear-gradient(90deg, rgba(6,14,28,0), rgba(6,14,28,0.5) 30%, rgba(6,14,28,0.62)); opacity:0; transition:opacity .5s ease;}
   .mk-cycle .watermark-large, .mk-cycle .fs-mark{transform:scale(var(--mk-k, 0.5)); transform-origin:top right; opacity:0.9; transition:transform 1.2s cubic-bezier(.45,0,.2,1), opacity .5s ease;}
   .mk-cycle .watermark-large.mk-in, .mk-cycle .fs-mark.mk-in{transform:scale(1); opacity:1; transition:transform 1.6s cubic-bezier(.2,1.25,.35,1), opacity .4s ease;}
-  .mk-in::before{opacity:1; transition:opacity .9s ease .5s;}
   .watermark-large i, .fs-mark i{will-change:transform;}
   .mk-in img{animation:mkSpinIn 2s cubic-bezier(.2,.9,.3,1) both, mkRing 1.8s ease-out .4s both;}
   .mk-in i{animation:mkAssemble 1.7s cubic-bezier(.2,.9,.3,1) both, mkGlow 1.6s ease-in-out both; animation-delay:calc(.5s + var(--i) * .13s), calc(3s + var(--i) * .12s);}
@@ -846,8 +844,6 @@
   .mk-in .fx-p{animation:fxBurst 1.7s cubic-bezier(.1,.7,.3,1) both; animation-delay:calc(1s + var(--k) * .035s);}
   .mk-in{perspective:700px;}
   .mk-in .wm-text, .fs-mark.mk-in > span{animation:mkSwing 1.9s cubic-bezier(.2,.8,.2,1) .3s both; transform-origin:left center;}
-  .watermark-large .wm-text::before, .fs-mark > span::before{content:''; position:absolute; left:0; right:0; top:-0.24em; height:max(2px, 0.09em); border-radius:2px; background:linear-gradient(270deg, var(--teal, #2f9e8f), #fff); transform:scaleX(0); transform-origin:left; transition:transform .8s ease;}
-  .mk-in .wm-text::before, .fs-mark.mk-in > span::before{transform:scaleX(1); transform-origin:right; transition:transform 1.1s cubic-bezier(.2,.8,.2,1) 2s;}
   @keyframes fxWave{0%{transform:scale(1); opacity:0.9;} 100%{transform:scale(3.4); opacity:0;}}
   @keyframes fxOrbit{0%{opacity:0; transform:rotate(0);} 12%{opacity:1;} 80%{opacity:1;} 100%{opacity:0; transform:rotate(900deg);}}
   @keyframes fxBurst{0%{opacity:0; transform:rotate(var(--a)) translateX(0) scale(0.3);} 15%{opacity:1;} 100%{opacity:0; transform:rotate(var(--a)) translateX(calc(var(--lg) * var(--d))) scale(1.1);}}
@@ -855,8 +851,6 @@
   /* Effet : un reflet de lumière traverse le bloc une fois formé (et repasse pendant qu'il reste affiché) */
   .watermark-large::after, .fs-mark::after{content:''; position:absolute; z-index:2; inset:-0.25em -0.6em; border-radius:999px; pointer-events:none; opacity:0; background:linear-gradient(105deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.65) 50%, rgba(255,255,255,0) 62%); background-size:260% 100%; background-position:160% 0; mix-blend-mode:soft-light;}
   .mk-in::after{animation:mkShine 3.4s ease-in-out 3.2s infinite;}
-  .watermark-large .wm-text::after, .fs-mark > span::after{content:''; position:absolute; left:0; right:0; bottom:-0.24em; height:max(2px, 0.09em); border-radius:2px; background:linear-gradient(90deg, var(--teal, #2f9e8f), #fff); transform:scaleX(0); transform-origin:right; transition:transform .8s ease;}
-  .mk-in .wm-text::after, .fs-mark.mk-in > span::after{transform:scaleX(1); transform-origin:left; transition:transform 1.1s cubic-bezier(.2,.8,.2,1) 2s;}
   @keyframes mkRing{0%{box-shadow:0 0 0 0 rgba(255,255,255,0.8), 0 3px 12px rgba(0,0,0,0.45);} 100%{box-shadow:0 0 0 calc(var(--fs-w, 360px) * 0.05) rgba(255,255,255,0), 0 3px 12px rgba(0,0,0,0.45);}}
   @keyframes mkShine{0%{background-position:160% 0; opacity:0;} 12%{opacity:1;} 55%{background-position:-60% 0; opacity:1;} 66%, 100%{background-position:-60% 0; opacity:0;}}
   @keyframes mkGlow{0%, 100%{text-shadow:0 2px 8px rgba(0,0,0,0.5); color:inherit;} 50%{text-shadow:0 0 0.45em rgba(130,240,220,1), 0 0 1.1em rgba(60,200,180,0.7); color:#e4fffb;}}

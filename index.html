@@ -1055,6 +1055,20 @@
   .fm-head{display:flex; align-items:center; gap:6px; padding:4px 6px 8px; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,0.12); color:#fff; font:800 0.85rem 'Space Grotesk', sans-serif;}
   .fm-head button{border:0; background:none; color:#fff; font-size:1.5rem; line-height:1; padding:0 8px; cursor:pointer;}
   html body #fsViewer.mk-focus .fs-gear, html body #fsViewer.mk-focus .fs-menu{opacity:0 !important; pointer-events:none !important; transition:opacity .03s linear;}
+  /* Barre de commandes bien visible : −5 s, lecture, +5 s, vitesse, son, miniature (affichage moyen et affichage en grand) */
+  .vbar{display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .vb{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:42px; height:38px; padding:0 12px; border:0; border-radius:999px; background:#eef2f5; color:var(--navy, #12304d); font:700 0.82rem 'Space Grotesk', sans-serif; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .vb:hover{background:#dfe7ec;} .vb:active{transform:scale(0.96);}
+  .vb svg{width:18px; height:18px; flex:none;}
+  .vb-sp{flex:1; min-width:6px;}
+  @media (max-width:600px){ .vbar{gap:5px;} .vb{min-width:38px; padding:0 9px;} .vb.vt-pip span{display:none;} }
+  .fs-vbar{position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:30; pointer-events:auto; max-width:calc(100vw - 120px); transition:opacity .2s ease;}
+  .fs-vbar .vbar{margin:0; flex-wrap:nowrap; padding:6px; border-radius:999px; background:rgba(20,20,22,0.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.16);}
+  .fs-vbar .vb{height:36px; background:rgba(255,255,255,0.12); color:#fff;}
+  .fs-vbar .vb:hover{background:rgba(255,255,255,0.26);}
+  .fs-vbar .vb-sp{display:none;}
+  @media (max-width:600px){ .fs-vbar{left:10px; transform:none; max-width:calc(100vw - 74px);} .fs-vbar .vb{min-width:34px; padding:0 8px;} }
+  html body #fsViewer.mk-focus .fs-vbar{opacity:0 !important; pointer-events:none !important; transition:opacity .03s linear;}
   /* Signe de vitesse / de son au centre de la vidéo */
   .vsign{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); z-index:9; display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; background:rgba(0,0,0,0.66); color:#fff; font:800 1.15rem 'Space Grotesk', sans-serif; pointer-events:none; white-space:nowrap; animation:vsignAnim 1s ease-out both;}
   .vsign svg{width:26px; height:26px; flex:none;}
@@ -1831,16 +1845,19 @@ window.addEventListener('message', ev => {
     if(d.info.duration) f.dataset.dur = d.info.duration;
     const dur = parseFloat(f.dataset.dur);
     if(typeof d.info.currentTime === 'number') f.dataset.cur = d.info.currentTime;
+    let chg = false;
     if(typeof d.info.muted === 'boolean'){                                    // signe de son (y compris avec les boutons de YouTube)
       const ms = String(d.info.muted);
-      if(f.dataset.mu !== undefined && f.dataset.mu !== ms && f.closest('#modalContent, #fsViewer')) videoSign('sound', d.info.muted);
+      if(f.dataset.mu !== ms){ chg = true; if(f.dataset.mu !== undefined && f.closest('#modalContent, #fsViewer')) videoSign('sound', d.info.muted); }
       f.dataset.mu = ms;
     }
     if(typeof d.info.playbackRate === 'number'){
       const rs = String(d.info.playbackRate);
-      if(f.dataset.pr !== undefined && f.dataset.pr !== rs && f.closest('#modalContent, #fsViewer')) videoSign('speed', d.info.playbackRate);
+      if(f.dataset.pr !== rs){ chg = true; if(f.dataset.pr !== undefined && f.closest('#modalContent, #fsViewer')) videoSign('speed', d.info.playbackRate); }
       f.dataset.pr = rs;
+      const ly = f.closest('#modalContent, #fsViewer'); if(ly) ly.dataset.rate = rs;
     }
+    if(chg){ const lyr = f.closest('#modalContent, #fsViewer'); if(lyr) vtPaint(lyr); }
     if(host && (typeof d.info.currentTime === 'number' || d.info.duration)) extBarSet(host, parseFloat(f.dataset.cur) || 0, dur || 0);
   }
   let st = null;
@@ -1869,6 +1886,7 @@ function setPlaying(layer, on){
   layer.classList.toggle('is-playing', !!on);
   if(on && !was) markCycleStart(layer);
   else if(!on && was) markCycleStop(layer);
+  vtPaint(layer);
 }
 function markVideoDuration(layer){
   const v = layer.querySelector('video'); if(v && v.duration && isFinite(v.duration)) return v.duration;
@@ -1996,14 +2014,69 @@ function videoSeekBy(delta){
 const VT_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const VT_ICON_SPEED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.3 17a10 10 0 1 1 17.4 0"/></svg>';
 const VT_ICON_PIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
-function vtoolsHTML(){
-  return '<div class="vtools"><div class="vt-wrap"><button type="button" class="vt-btn vt-speed" title="Vitesse de lecture" onclick="vtSpeedMenu(this)">' + VT_ICON_SPEED + '<span class="vt-rate">1×</span></button></div>'
-       + '<button type="button" class="vt-btn vt-pip" title="Lire en miniature (pendant que tu utilises une autre appli)" onclick="vtPip(this)">' + VT_ICON_PIP + '<span>Miniature</span></button></div>';
+const VT_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const VT_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+// Barre de commandes bien visible (comme dans la miniature) : −5 s, lecture / pause, +5 s, vitesse, son, miniature.
+function vbarHTML(){
+  return '<div class="vbar">'
+    + '<button type="button" class="vb" title="Reculer de 5 s" onclick="vtSkip(this, -5)"><span>−5 s</span></button>'
+    + '<button type="button" class="vb vt-playbtn" title="Lecture / Pause" onclick="vtPlay(this)">' + VT_ICON_PLAY + '</button>'
+    + '<button type="button" class="vb" title="Avancer de 5 s" onclick="vtSkip(this, 5)"><span>+5 s</span></button>'
+    + '<span class="vb-sp"></span>'
+    + '<button type="button" class="vb vt-speed" title="Vitesse de lecture (appuyer pour changer)" onclick="vtRate(this)">' + VT_ICON_SPEED + '<span class="vt-rate">1×</span></button>'
+    + '<button type="button" class="vb vt-mute" title="Son" onclick="vtMute(this)">' + VT_ICON_VOL + '</button>'
+    + '<button type="button" class="vb vt-pip" title="Lire en miniature (pendant que tu utilises une autre appli)" onclick="vtPip(this)">' + VT_ICON_PIP + '<span>Miniature</span></button>'
+    + '</div>';
+}
+function vtoolsHTML(){ return vbarHTML(); }
+function vtState(layer){
+  const v = layer.querySelector('video'), f = layer.querySelector('iframe');
+  if(v) return { playing: !v.paused, muted: v.muted, rate: v.playbackRate };
+  return { playing: layer.classList.contains('is-playing'), muted: !!f && f.dataset.mu === 'true', rate: parseFloat(layer.dataset.rate) || 1 };
+}
+function vtPaint(layer){        // met à jour les icônes de la barre (lecture / pause, son, vitesse)
+  if(!layer) return;
+  const s = vtState(layer);
+  layer.querySelectorAll('.vt-playbtn').forEach(b => { b.innerHTML = s.playing ? VT_ICON_PAUSE : VT_ICON_PLAY; });
+  layer.querySelectorAll('.vt-mute').forEach(b => { b.innerHTML = s.muted ? VT_ICON_MUTE : VT_ICON_VOL; });
+  layer.querySelectorAll('.vt-rate').forEach(x => { x.textContent = s.rate + '×'; });
+}
+function vtSkip(btn, d){ if(!videoSeekBy(d)) vtToast('Le saut sera possible dès que la vidéo aura démarré.'); }
+function vtPlay(btn){
+  const layer = vtLayer(btn); if(!layer) return;
+  const v = layer.querySelector('video'), f = layer.querySelector('iframe');
+  if(v){
+    if(layer.id === 'fsViewer') fsTogglePlay(v);
+    else if(v.closest('.lb-video')) lbTogglePlay(v);
+    else if(v.paused){ const p = v.play(); if(p && p.catch) p.catch(() => {}); } else v.pause();
+    return;
+  }
+  const tb = layer.querySelector('.video-tile .ext-play');
+  if(tb){ toggleExtVideo(tb); vtPaint(layer); return; }
+  if(f) vidCmd(f, layer.classList.contains('is-playing') ? 'pause' : 'play');
+}
+function vtRate(btn){            // chaque appui passe à la vitesse suivante (0,5× → 0,75× → 1× → 1,25× → 1,5× → 2× → 0,5×)
+  const layer = vtLayer(btn); if(!layer) return;
+  const cur = vtState(layer).rate, i = VT_RATES.indexOf(cur);
+  setVideoRate(layer, VT_RATES[(i + 1) % VT_RATES.length]);
+}
+function vtMute(btn){
+  const layer = vtLayer(btn); if(!layer) return;
+  const v = layer.querySelector('video'), f = layer.querySelector('iframe');
+  if(v){ v.muted = !v.muted; return; }                       // le changement de son déclenche le signe et l'icône
+  if(!f) return;
+  const m = f.dataset.mu !== 'true';
+  try{
+    if(/player\.vimeo\.com/.test(f.src)) f.contentWindow.postMessage(JSON.stringify({ method:'setVolume', value: m ? 0 : 1 }), '*');
+    else f.contentWindow.postMessage(JSON.stringify({ event:'command', func: m ? 'mute' : 'unMute', args:'' }), '*');
+  }catch(e){}
+  f.dataset.mu = String(m); videoSign('sound', m); vtPaint(layer);
 }
 function addVideoTools(box){
-  if(!box || box.querySelector('.vtools')) return;
+  if(!box || box.querySelector('.vbar')) return;
   const first = box.firstElementChild; if(!first) return;
   first.insertAdjacentHTML('afterend', vtoolsHTML());
+  vtPaint(box);
 }
 const VT_ICON_GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
 const VT_ICON_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
@@ -2128,8 +2201,9 @@ function videoSign(kind, a){
 }
 function watchVideoSigns(v){            // vidéo fichier : signe à chaque changement de vitesse ou de son
   if(!v || v._signs) return; v._signs = true; v._m = v.muted;
-  v.addEventListener('ratechange', () => videoSign('speed', v.playbackRate));
-  v.addEventListener('volumechange', () => { if(v._m !== v.muted){ v._m = v.muted; videoSign('sound', v.muted); } });
+  v.addEventListener('ratechange', () => { videoSign('speed', v.playbackRate); vtPaint(vtLayer(v)); });
+  v.addEventListener('volumechange', () => { if(v._m !== v.muted){ v._m = v.muted; videoSign('sound', v.muted); } vtPaint(vtLayer(v)); });
+  v.addEventListener('play', () => vtPaint(vtLayer(v))); v.addEventListener('pause', () => vtPaint(vtLayer(v)));
 }
 // Minute indiquée au survol (ou au glissement) de la barre de progression, sur le site comme en affichage moyen.
 let barTip = null;
@@ -3097,7 +3171,7 @@ function openFullMedia(){
   o.id = 'fsViewer';
   o.innerHTML = `
     <div class="fs-top">
-      ${c.video ? fsGearHTML() : ''}
+      ${c.video ? '<div class="fs-vbar">' + vbarHTML() + '</div>' : ''}
       <button type="button" class="fs-close" aria-label="Fermer" onclick="closeFullMedia()">&#10005;</button>
     </div>
     <div class="fs-stage">${c.video
@@ -3111,6 +3185,7 @@ function openFullMedia(){
   document.body.style.overflow = 'hidden';
   const v = o.querySelector('video');
   if(v){ v.addEventListener('play', () => setPlaying(o, true)); v.addEventListener('pause', () => setPlaying(o, false)); watchVideoSigns(v); }
+  vtPaint(o);
   if(v){ v.addEventListener('loadedmetadata', () => { try{ v.currentTime = t0; }catch(e){} fsSizeMark(); }, { once:true }); v.play().catch(()=>{}); }
   const im = o.querySelector('.fs-stage img');
   if(im){

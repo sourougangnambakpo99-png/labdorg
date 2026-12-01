@@ -955,12 +955,12 @@
   /* Affichage en grand : le logo reste toujours au-dessus de la vidéo, en haut. */
   #fsViewer .fs-mark{z-index:6;}
   /* Fenêtre « affichage moyen » d'une vidéo : marges réduites pour que la vidéo soit le plus grande possible, tout reste dans l'écran. */
-  #modalOverlay.vfit{padding:12px;}
-  .modal-box.vfit{padding:12px;}
-  .modal-box.vfit h3{margin:10px 0 6px !important; font-size:1.1rem;}
-  .modal-box.vfit .desc-text{max-height:20dvh; overflow-y:auto;}
+  #modalOverlay.vfit{padding:8px;}
+  .modal-box.vfit{padding:10px;}
+  .modal-box.vfit h3{margin:6px 0 2px !important; font-size:1rem;}
+  .modal-box.vfit .desc-text{max-height:9dvh; overflow-y:auto;}
   .modal-box.vfit .desc-text p{margin-bottom:6px;}
-  .modal-box.vfit .row{margin-top:10px;}
+  .modal-box.vfit .row{margin-top:6px;}
   /* Téléphone : la vidéo prend toute la largeur de l'écran (plus aucune marge sur les côtés) ; le texte garde ses marges. */
   @media(max-width:600px){
     #modalOverlay.vfit{padding:0 6px;}
@@ -1061,15 +1061,20 @@
   .vb:hover{background:#dfe7ec;} .vb:active{transform:scale(0.96);}
   .vb svg{width:18px; height:18px; flex:none;}
   .vb-sp{flex:1; min-width:6px;}
-  @media (max-width:600px){ .vbar{gap:5px;} .vb{min-width:38px; padding:0 9px;} .vb.vt-pip span{display:none;} }
-  .fs-band{flex:none; height:54px; display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:0 60px; background:#000;}
+  @media (max-width:600px){ .vbar{gap:5px;} .vb{min-width:38px; padding:0 9px;} .vb.vt-pip span, .vb.vt-expand span{display:none;} }
+  .fs-band{flex:none; min-height:54px; display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); background:#0b0b0d; border-top:1px solid rgba(255,255,255,0.08);}
   .fs-vbar{position:relative; pointer-events:auto; max-width:100%; transition:opacity .2s ease;}
   .fs-vbar .vbar{margin:0; flex-wrap:nowrap; padding:6px; border-radius:999px; background:rgba(20,20,22,0.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,0.16);}
   .fs-vbar .vb{height:36px; background:rgba(255,255,255,0.12); color:#fff;}
   .fs-vbar .vb:hover{background:rgba(255,255,255,0.26);}
   .fs-vbar .vb-sp{display:none;}
-  @media (max-width:600px){ .fs-band{justify-content:flex-start; padding:0 56px 0 10px;} .fs-vbar .vb{min-width:34px; padding:0 8px;} }
+  @media (max-width:600px){ .fs-vbar .vb{min-width:34px; padding:0 8px;} }
   html body #fsViewer.mk-focus .fs-vbar{opacity:0 !important; pointer-events:none !important; transition:opacity .03s linear;}
+  /* Affichage moyen : bande de commandes sous la vidéo */
+  .modal-box .vbar{margin-top:6px; padding:4px 6px; border-radius:12px; background:#10243a;}
+  .modal-box .vbar .vb{height:34px;}
+  .modal-box .vbar .vb{background:rgba(255,255,255,0.12); color:#fff;}
+  .modal-box .vbar .vb:hover{background:rgba(255,255,255,0.24);}
   /* Signe de vitesse / de son au centre de la vidéo */
   .vsign{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); z-index:9; display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; background:rgba(0,0,0,0.66); color:#fff; font:800 1.15rem 'Space Grotesk', sans-serif; pointer-events:none; white-space:nowrap; animation:vsignAnim 1s ease-out both;}
   .vsign svg{width:26px; height:26px; flex:none;}
@@ -1094,6 +1099,7 @@
   /* Minuterie « 1:23 / 4:56 » visible sur toutes les vidéos (site, affichage moyen, affichage en grand) */
   .vt-time{position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:5; padding:2px 8px; border-radius:6px; background:rgba(0,0,0,0.58); color:#fff; font:700 0.72rem/1.35 'Space Grotesk', sans-serif; font-variant-numeric:tabular-nums; letter-spacing:.02em; pointer-events:none; white-space:nowrap; transition:opacity .25s ease;}
   @media (min-width:900px){ .vt-time{font-size:0.8rem;} }
+  .vt-time.vt-small{left:auto; right:8px; bottom:10px; transform:none; padding:1px 6px; border-radius:5px; font-size:0.62rem; background:rgba(0,0,0,0.55);}
   .video-tile[data-playing="1"] .vt-time{opacity:0; transition:opacity .03s linear;}
   @media (hover:hover){ .video-tile[data-playing="1"]:hover .vt-time{opacity:1; transition:opacity .1s ease;} }
   #modalContent.is-playing .video-tile .vt-time{opacity:0;}
@@ -2018,7 +2024,8 @@ const VT_ICON_PIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const VT_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
 const VT_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 // Barre de commandes bien visible (comme dans la miniature) : −5 s, lecture / pause, +5 s, vitesse, son, miniature.
-function vbarHTML(){
+const VT_ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+function vbarHTML(withExpand){
   return '<div class="vbar">'
     + '<button type="button" class="vb" title="Reculer de 5 s" onclick="vtSkip(this, -5)"><span>−5 s</span></button>'
     + '<button type="button" class="vb vt-playbtn" title="Lecture / Pause" onclick="vtPlay(this)">' + VT_ICON_PLAY + '</button>'
@@ -2027,9 +2034,10 @@ function vbarHTML(){
     + '<button type="button" class="vb vt-speed" title="Vitesse de lecture (appuyer pour changer)" onclick="vtRate(this)">' + VT_ICON_SPEED + '<span class="vt-rate">1×</span></button>'
     + '<button type="button" class="vb vt-mute" title="Son" onclick="vtMute(this)">' + VT_ICON_VOL + '</button>'
     + '<button type="button" class="vb vt-pip" title="Lire en miniature (pendant que tu utilises une autre appli)" onclick="vtPip(this)">' + VT_ICON_PIP + '<span>Miniature</span></button>'
+    + (withExpand ? '<button type="button" class="vb vt-expand" title="Afficher en grand" onclick="openFullMedia(true)">' + VT_ICON_EXPAND + '<span>Agrandir</span></button>' : '')
     + '</div>';
 }
-function vtoolsHTML(){ return vbarHTML(); }
+function vtoolsHTML(){ return vbarHTML(true); }
 function vtState(layer){
   const v = layer.querySelector('video'), f = layer.querySelector('iframe');
   if(v) return { playing: !v.paused, muted: v.muted, rate: v.playbackRate };
@@ -2318,7 +2326,7 @@ function videoTileHTML(src, poster, expandCall, extraStyle, auto){
     return `<div class="video-tile" data-playing="${auto ? '1' : '0'}" style="position:relative; width:100%; height:100%; overflow:hidden; background:#000;">
       <iframe src="${youtubeEmbedSrc(src, auto, true)}" style="${frameStyle} border:0; display:block; pointer-events:none; ${extraStyle||''}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" loading="lazy"></iframe>
       ${expandCall ? `<div title="Agrandir" onclick="event.stopPropagation(); extOverlayTap(event, this, () => { ${expandCall} })" style="position:absolute; inset:0; cursor:pointer; z-index:3; touch-action:manipulation;"></div>` : ''}
-      <div class="vt-time">0:00</div>
+      <div class="vt-time${auto ? ' vt-small' : ''}">0:00</div>
       <div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>
       <button type="button" class="ext-play" title="Lecture / Pause" aria-label="Lecture / Pause" onclick="event.stopPropagation(); toggleExtVideo(this)" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:64px; height:64px; border-radius:50%; background:rgba(0,0,0,0.62); color:#fff; border:2px solid rgba(255,255,255,0.85); cursor:default; z-index:4; display:flex; align-items:center; justify-content:center; padding:0; ">${auto ? EXT_ICON_PAUSE : EXT_ICON_PLAY}</button>
     </div>`;
@@ -2326,7 +2334,7 @@ function videoTileHTML(src, poster, expandCall, extraStyle, auto){
   return `<div class="video-tile" style="position:relative; width:100%; height:100%;">
     <video class="tile-video" src="${src}" muted loop autoplay playsinline preload="metadata" poster="${poster || DEFAULT_VIDEO_POSTER}" style="width:100%; height:100%; object-fit:cover; display:block; cursor:pointer; ${extraStyle||''}" onclick="${expandCall}" ontimeupdate="updateTileProgress(this)" onloadedmetadata="updateTileProgress(this)"></video>
     <div class="tile-progress" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="tile-progress-fill"></div></div>
-    <div class="vt-time">0:00</div>
+    <div class="vt-time vt-small">0:00</div>
     <button class="mute-toggle" title="Activer/couper le son" onclick="event.stopPropagation(); toggleTileMute(this)">${ICONS.mute}</button>
     <button class="play-toggle" title="Lecture/Pause" onclick="event.stopPropagation(); toggleTilePlay(this)">${ICONS.pause}</button>
   </div>`;
@@ -3157,9 +3165,9 @@ function showMediumControls(){
 }
 function fsEmbedSrc(url){ const u = youtubeEmbedSrc(url); return /youtube(-nocookie)?\.com\/embed/.test(u) ? u + '&fs=0' : u; }
 function fsMark(logo){ return `<div class="fs-mark"><img src="${logo}" alt="Logo LABD"><span>LABD Org</span></div>`; }
-function openFullMedia(){
+function openFullMedia(force){
   const c = lbCurrent; if(!c || fsOn) return;
-  if(window.matchMedia('(hover: none)').matches){
+  if(force !== true && window.matchMedia('(hover: none)').matches){
     const mc = document.getElementById('modalContent');
     if(mc && mc.classList.contains('is-playing') && !mc.classList.contains('show-ctrl')){ showMediumControls(); return; }   // 1er appui : les boutons reviennent ; 2e appui : plein écran
   }
@@ -3174,12 +3182,12 @@ function openFullMedia(){
     <div class="fs-top">
       <button type="button" class="fs-close" aria-label="Fermer" onclick="closeFullMedia()">&#10005;</button>
     </div>
-    ${c.video ? '<div class="fs-band"><div class="fs-vbar">' + vbarHTML() + '</div></div>' : ''}
     <div class="fs-stage">${c.video
       ? (isExternalVideoUrl(c.video)
           ? `<div class="fs-media fs-iframe"><iframe src="${fsEmbedSrc(c.video)}" style="width:100%; height:100%; border:0;" allow="autoplay; encrypted-media; picture-in-picture"></iframe><div class="fs-tapzone l" onclick="tapSeek(event, this.parentElement, fsIframeToggle)"></div><div class="fs-tapzone r" onclick="tapSeek(event, this.parentElement, fsIframeToggle)"></div>${c.isLogo ? '' : fsMark(logo)}</div>`
           : `<div class="fs-media"><video src="${c.video}" muted loop autoplay playsinline onclick="tapSeek(event, this, () => fsTogglePlay(this))" ontimeupdate="extBarSet(this.parentElement, this.currentTime, this.duration)" onloadedmetadata="extBarSet(this.parentElement, this.currentTime, this.duration)"></video><div class="ext-bar" title="Progression de la lecture" onpointerdown="extBarDown(event, this)" onclick="event.stopPropagation()"><div class="ext-bar-fill"></div></div>${fsMark(logo)}</div>`)
       : `<div class="fs-media"><img src="${c.src}" alt="">${c.isLogo ? '' : fsMark(logo)}${c.mark ? fsPost(c.mark) : ''}</div>`}</div>
+    ${c.video ? '<div class="fs-band"><div class="fs-vbar">' + vbarHTML() + '</div></div>' : ''}
     ${c.video && !isExternalVideoUrl(c.video) ? `<button type="button" class="fs-sound" title="Activer le son" aria-label="Son" onclick="fsToggleMute(this)">${bigIcon('mute')}</button>` : ''}
     ${c.legende ? `<div class="fs-cap">${c.legende}</div>` : ''}`;
   document.body.appendChild(o);

@@ -707,7 +707,7 @@
   .gallery-tile span{font-size:0.72rem; text-align:center; padding:0 10px;}
   .gallery-tile .cap{position:absolute; bottom:0; left:0; right:0; background:rgba(255,255,255,0.97); color:#0b1c33; font-weight:600; font-size:0.72rem; line-height:1.3; padding:7px 9px 0; border-bottom:8px solid transparent; background-origin:border-box; background-clip:border-box; background-repeat:no-repeat; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; pointer-events:none;}
   .gallery-tile{cursor:pointer;}
-  .gallery-tile .tile-admin{position:absolute; top:34px; right:8px; display:none; gap:6px; z-index:2;}
+  .gallery-tile .tile-admin{position:absolute; top:34px; right:8px; display:none; gap:6px; z-index:9;}
   .perm-photos .gallery-tile .tile-admin{display:flex;}
   .tile-admin button{width:24px; height:24px; border-radius:50%; background:rgba(11,28,51,0.8); color:#fff; border:none; display:flex; align-items:center; justify-content:center; font-size:0.68rem;}
   .tile-admin button.del{background:#c0392b;}
@@ -1090,6 +1090,11 @@
   html body .fs-vbar .vbar{margin:0; padding:0; background:none; border:0; -webkit-backdrop-filter:none; backdrop-filter:none;}
   html body .fs-vbar .vb{height:32px; background:transparent; color:#fff; opacity:0.88;}
   html body .fs-vbar .vb:hover{background:rgba(255,255,255,0.16); opacity:1;}
+  /* Espace admin : média actuel / nouveau média dans le formulaire de modification */
+  .ad-current-media{display:flex; align-items:center; gap:12px; padding:10px; margin:6px 0 10px; border:1px solid var(--line); border-radius:10px; background:#f7fafb;}
+  .ad-current-media img, .ad-current-media video{width:128px; height:84px; object-fit:cover; border-radius:8px; background:#000; flex:none;}
+  .ad-current-media div{display:flex; flex-direction:column; gap:3px; font-size:0.82rem; color:var(--ink);}
+  .ad-current-media div span{opacity:0.75;}
   /* Signe de vitesse / de son au centre de la vidéo */
   .vsign{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); z-index:9; display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; background:rgba(0,0,0,0.66); color:#fff; font:800 1.15rem 'Space Grotesk', sans-serif; pointer-events:none; white-space:nowrap; animation:vsignAnim 1s ease-out both;}
   .vsign svg{width:26px; height:26px; flex:none;}
@@ -3701,16 +3706,16 @@ function memberFormHTML(px, editingM, cat, lockCat, saveCall, cancelCall){
   return `
       <div class="check-step" style="margin-bottom:20px;">
         ${editingM ? `<p class="form-note" style="color:var(--teal-dark);">Modification de « ${editingM.nom || editingM.role || ''} »</p>` : ''}
-        <label>Nom complet</label><input id="ad-${px}-nom" placeholder="Ex : NOM Prénom" value="${editingM?editingM.nom:''}">
+        <label>Nom complet</label><input id="ad-${px}-nom" placeholder="Ex : NOM Prénom" value="${escAttr(editingM?editingM.nom:'')}">
         <label>Catégorie</label>
         <select id="ad-${px}-cat" ${lockCat ? 'disabled' : ''}>
           <option value="membre" ${cat==='membre'?'selected':''}>Membre LABDien</option>
           ${(!promoForm || cat==='bureau') ? `<option value="bureau" ${cat==='bureau'?'selected':''}>Membre du bureau</option>` : ''}
         </select>
-        ${showPost ? `<label>Poste</label><input id="ad-${px}-role" ${ro} placeholder="Ex : Secrétaire Générale" value="${editingM?(editingM.role||''):''}">
-        <label>Abréviation</label><input id="ad-${px}-abbr" ${ro} placeholder="Ex : SG" value="${editingM?(editingM.abbr||''):''}">` : `<input type="hidden" id="ad-${px}-role" value=""><input type="hidden" id="ad-${px}-abbr" value="">`}
-        <label>Email</label><input id="ad-${px}-email" type="email" placeholder="Ex : nom.prenom@gmail.com" value="${editingM?(editingM.email||''):''}">
-        <label>Téléphone</label><input id="ad-${px}-phone" placeholder="Ex : +229 01 23 45 67 89" value="${editingM?(editingM.phone||''):''}">
+        ${showPost ? `<label>Poste</label><input id="ad-${px}-role" ${ro} placeholder="Ex : Secrétaire Générale" value="${escAttr(editingM?(editingM.role||''):'')}">
+        <label>Abréviation</label><input id="ad-${px}-abbr" ${ro} placeholder="Ex : SG" value="${escAttr(editingM?(editingM.abbr||''):'')}">` : `<input type="hidden" id="ad-${px}-role" value=""><input type="hidden" id="ad-${px}-abbr" value="">`}
+        <label>Email</label><input id="ad-${px}-email" type="email" placeholder="Ex : nom.prenom@gmail.com" value="${escAttr(editingM?(editingM.email||''):'')}">
+        <label>Téléphone</label><input id="ad-${px}-phone" placeholder="Ex : +229 01 23 45 67 89" value="${escAttr(editingM?(editingM.phone||''):'')}">
         ${bdayFieldsHTML(px, editingM ? editingM.anniv : '')}
         <div class="row">
           <button class="btn-primary" onclick="${saveCall}">${editingM?'Enregistrer les modifications':'Ajouter'}</button>
@@ -5690,7 +5695,47 @@ function lbSizeMark(){
 }
 window.addEventListener('resize', lbSizeMark);
 let editingMediaId = null;
-function editMedia(id){ editingMediaId = id; renderAdminContent(); }
+// Clic sur le crayon d'une photo de la galerie : on ouvre l'espace admin directement sur l'onglet Photos, avec la photo prête à modifier.
+function editMedia(id){
+  editingMediaId = id;
+  adminTab = 'photos';
+  if(document.getElementById('adminContent')) renderAdminContent();     // l'espace admin est déjà ouvert
+  else openAdminDashboard();                                             // sinon (clic depuis la galerie) : on l'ouvre
+  setTimeout(() => {
+    const f = document.getElementById('ad-media-legende');
+    if(f){ try{ f.scrollIntoView({ block:'center', behavior:'smooth' }); }catch(e){} f.focus(); }
+  }, 150);
+}
+// Le média actuel est ré-affiché dans le formulaire de modification : rien ne disparaît, on change seulement ce qu'on veut.
+function adminCurrentMediaHTML(m){
+  let thumb = '', kind = '';
+  if(m.video){
+    if(isExternalVideoUrl(m.video)){
+      kind = 'Vidéo en ligne (YouTube / Vimeo)';
+      const yt = (String(m.video).match(/(?:embed\/|v=|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1];
+      thumb = m.poster ? '<img src="' + m.poster + '" alt="">' : (yt ? '<img src="https://img.youtube.com/vi/' + yt + '/mqdefault.jpg" alt="">' : '');
+    } else {
+      kind = 'Vidéo';
+      thumb = '<video src="' + m.video + '"' + (m.poster ? ' poster="' + m.poster + '"' : '') + ' controls muted preload="metadata" playsinline></video>';
+    }
+  } else if(m.photo){
+    kind = 'Photo'; thumb = '<img src="' + m.photo + '" alt="">';
+  }
+  if(!thumb) return '';
+  return '<div class="ad-current-media">' + thumb + '<div><b>Média actuel : ' + kind + '</b><span>Il est conservé tel quel tant que tu n\'en choisis pas un autre ci-dessous.</span></div></div>';
+}
+// Aperçu de la nouvelle photo choisie (avec la possibilité d'annuler ce choix).
+function adminWatchNewMedia(inputId, previewId){
+  const fi = document.getElementById(inputId); if(!fi) return;
+  fi.addEventListener('change', () => {
+    const pv = document.getElementById(previewId); if(!pv) return;
+    const f = fi.files[0];
+    if(!f || !f.type.startsWith('image/')){ pv.innerHTML = ''; return; }
+    pv.innerHTML = '<div class="ad-current-media"><img src="' + URL.createObjectURL(f) + '" alt=""><div><b>Nouvelle photo</b><span>Elle remplacera l\'actuelle à l\'enregistrement.</span>'
+      + '<button type="button" class="link-btn" style="color:var(--teal-dark);" onclick="document.getElementById(\'' + inputId + '\').value=\'\'; document.getElementById(\'' + previewId + '\').innerHTML=\'\';">Annuler ce choix</button></div></div>';
+  });
+}
+
 async function deleteMedia(id){
   if(!confirm("Supprimer ce média ?")) return;
   DATA.medias = DATA.medias.filter(m => m.id !== id);
@@ -5701,6 +5746,10 @@ async function deleteMedia(id){
 
 function escapeHTML(str){
   return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+// Protège un texte placé dans un champ de formulaire : un guillemet ne doit plus couper le texte (sinon la modification l'enregistrait coupé).
+function escAttr(s){
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 function formatDescription(str){
   let s = escapeHTML(str || "");
@@ -6569,7 +6618,7 @@ function renderAdminContent(){
     el.innerHTML = `
       <div class="check-step" style="margin-bottom:20px;">
         ${editing ? `<p class="form-note" style="color:var(--teal-dark);">Modification de « ${editing.titre} »</p>` : ''}
-        <label>Titre</label><input id="ad-art-titre" placeholder="Ex : Formation Archicad" value="${editing?editing.titre:''}">
+        <label>Titre</label><input id="ad-art-titre" placeholder="Ex : Formation Archicad" value="${escAttr(editing?editing.titre:'')}">
         ${scope ? `
           <label>Type</label>
           <input value="${ARTICLE_TYPE_LABELS[scope]}" disabled style="opacity:0.7;">
@@ -6584,14 +6633,14 @@ function renderAdminContent(){
         `}
         <label>Description</label>
         ${fmtBarHTML('ad-art-desc')}
-        <textarea id="ad-art-desc" placeholder="Description">${editing?editing.description:''}</textarea>
+        <textarea id="ad-art-desc" placeholder="Description">${editing?escapeHTML(editing.description):''}</textarea>
         <label>Photo${editing?' (laisser vide pour garder la photo actuelle)':''}</label><input type="file" accept="image/*,video/*" id="ad-art-photo">
         <div id="ad-art-auto-thumb"></div>
         <div class="frame-picker" id="frame-ad-art-photo"></div>
         <p class="frame-hint">Cliquez sur l'aperçu pour choisir la partie de la photo qui s'affichera.</p>
         <div id="ad-art-poster-preview"></div>
         <label style="margin-top:8px;">Lien (optionnel)</label>
-        <input id="ad-art-lien" placeholder="Collez un lien : YouTube, Vimeo, Google Drive, Docs, PDF, image, site web..." value="${editing ? ((editing.video && isExternalVideoUrl(editing.video)) ? editing.video : (editing.lien||'')) : ''}" oninput="previewLinkField(this,'ad-art-auto-thumb','ad-art-photo')">
+        <input id="ad-art-lien" placeholder="Collez un lien : YouTube, Vimeo, Google Drive, Docs, PDF, image, site web..." value="${escAttr(editing ? ((editing.video && isExternalVideoUrl(editing.video)) ? editing.video : (editing.lien||'')) : '')}" oninput="previewLinkField(this,'ad-art-auto-thumb','ad-art-photo')">
         ${visibilityPickerHTML('ad-art-vis', editing ? articleReserved(editing) : effectiveType==='formation')}
         <div class="row">
           <button class="btn-primary" onclick="publishArticle()">${editing?'Enregistrer les modifications':'Publier'}</button>
@@ -6626,7 +6675,7 @@ function renderAdminContent(){
       <div class="check-step" style="margin-bottom:22px; padding-bottom:18px; border-bottom:1px dashed var(--line);">
         <label>Texte du bandeau principal (en haut de la page)</label>
         <label style="font-weight:400; font-size:0.8rem;">Petite ligne au-dessus du titre</label>
-        <input id="ad-hero-eyebrow" value="${ht.eyebrow || 'LES LOGICIELS AU BOUT DES DOIGTS · GÉNIE CIVIL'}">
+        <input id="ad-hero-eyebrow" value="${escAttr(ht.eyebrow || 'LES LOGICIELS AU BOUT DES DOIGTS · GÉNIE CIVIL')}">
         <label style="font-weight:400; font-size:0.8rem;">Titre (le mot entre &lt;em&gt;...&lt;/em&gt; sera affiché en couleur)</label>
         <input id="ad-hero-headline" value="${(ht.headline || "L'ingénierie s'apprend. <em>Le bureau d'étude se construit.</em>").replace(/"/g,'&quot;')}">
         <label style="font-weight:400; font-size:0.8rem;">Texte sous le titre</label>
@@ -6681,7 +6730,7 @@ function renderAdminContent(){
       <div class="check-step" style="margin-bottom:20px; padding-bottom:18px; border-bottom:1px dashed var(--line);">
         <label>Aperçu affiché sur la page (avant ouverture du récit complet)</label>
         <label style="font-weight:400; font-size:0.8rem;">Titre accrocheur</label>
-        <input id="ad-histoire-teaser-title" value="${ht.title}">
+        <input id="ad-histoire-teaser-title" value="${escAttr(ht.title)}">
         <label style="font-weight:400; font-size:0.8rem;">Sous-titre</label>
         <textarea id="ad-histoire-teaser-sub" rows="2">${ht.sub}</textarea>
         <button class="btn-primary" onclick="saveHistoireTeaser()">Enregistrer l'aperçu</button>
@@ -6726,7 +6775,7 @@ function renderAdminContent(){
         <label>Nom du logiciel</label><input id="ad-outil-nom" placeholder="Ex : Revit">
         <button class="btn-primary" onclick="addOutil()">Ajouter au carrousel</button>
       </div>
-      <div>${DATA.outils.map(o => `<div class="admin-list-row"><input value="${o.nom}" id="ad-outil-edit-${o.id}" style="flex:1; min-width:0; padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-right:8px;"><span class="meta"><button class="link-btn" style="color:var(--teal-dark);" onclick="renameOutil('${o.id}')">Enregistrer</button><button class="link-btn" onclick="removeOutil('${o.id}')">Supprimer</button></span></div>`).join("") || '<p class="form-note">Aucun logiciel dans le carrousel.</p>'}</div>`;
+      <div>${DATA.outils.map(o => `<div class="admin-list-row"><input value="${escAttr(o.nom)}" id="ad-outil-edit-${o.id}" style="flex:1; min-width:0; padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-right:8px;"><span class="meta"><button class="link-btn" style="color:var(--teal-dark);" onclick="renameOutil('${o.id}')">Enregistrer</button><button class="link-btn" onclick="removeOutil('${o.id}')">Supprimer</button></span></div>`).join("") || '<p class="form-note">Aucun logiciel dans le carrousel.</p>'}</div>`;
   }
   if(adminTab === 'membres' && currentRole && currentRole.promotionId){
     // Le bureau d'une promotion gère ici UNIQUEMENT son propre bureau, via le
@@ -6803,7 +6852,7 @@ function renderAdminContent(){
     el.innerHTML = `
       <div class="check-step" style="margin-bottom:20px;">
         ${editingP ? `<p class="form-note" style="color:var(--teal-dark);">Modification de « ${editingP.titre} »</p>` : ''}
-        <label>Titre du projet</label><input id="ad-pj-titre" placeholder="Titre" value="${editingP?editingP.titre:''}">
+        <label>Titre du projet</label><input id="ad-pj-titre" placeholder="Titre" value="${escAttr(editingP?editingP.titre:'')}">
         <label>Type</label>
         <select id="ad-pj-type" onchange="const r=document.querySelector('input[name=ad-pj-vis][value='+(this.value==='exercice'?'membres':'public')+']'); if(r) r.checked = true;">
           <option value="realise" ${editingP&&editingP.type==='realise'?'selected':''}>Projet réalisé</option>
@@ -6811,11 +6860,11 @@ function renderAdminContent(){
         </select>
         <label>Description</label>
         ${fmtBarHTML('ad-pj-desc')}
-        <textarea id="ad-pj-desc" placeholder="Description">${editingP?editingP.description:''}</textarea>
+        <textarea id="ad-pj-desc" placeholder="Description">${editingP?escapeHTML(editingP.description):''}</textarea>
         <label>Fichier${editingP&&editingP.fichierNom?` (actuel : ${editingP.fichierNom})`:''}</label>
         <input type="file" id="ad-pj-fichier" accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.zip,.rar,image/*">
         <label>Ou lien</label>
-        <input id="ad-pj-lien" placeholder="Collez un lien : Google Drive, Docs, PDF, image, site web..." value="${editingP?(editingP.lienExterne||''):''}">
+        <input id="ad-pj-lien" placeholder="Collez un lien : Google Drive, Docs, PDF, image, site web..." value="${escAttr(editingP?(editingP.lienExterne||''):'')}">
         ${visibilityPickerHTML('ad-pj-vis', !!(editingP && (editingP.reserve || editingP.motDePasse)))}
         <div class="row">
           <button class="btn-primary" onclick="publishProjet()">${editingP?'Enregistrer les modifications':'Publier'}</button>
@@ -6831,11 +6880,14 @@ function renderAdminContent(){
     const seedVisible = mScope ? [] : CONFIG.seedGallery.map((m,i)=>({m,i})).filter(x => !DATA.seedHidden.includes(x.i));
     el.innerHTML = `
       <div class="check-step" style="margin-bottom:20px;">
-        ${editingM ? `<p class="form-note" style="color:var(--teal-dark);">Modification de « ${editingM.legende} »</p>` : ''}
-        <label>Noms des personnes sur la photo</label><input id="ad-media-legende" placeholder="Ex : Rencontre du bureau" value="${editingM?editingM.legende:''}">
-        <label>Photo ou vidéo${editingM?' (laisser vide pour garder le média actuel)':''}</label><input type="file" accept="image/*,video/*" id="ad-media-photo">
+        ${editingM ? `<p class="form-note" style="color:var(--teal-dark);">Modification de « ${escapeHTML(editingM.legende||'')} »</p>` : ''}
+        <label>Noms des personnes sur la photo</label><input id="ad-media-legende" placeholder="Ex : Rencontre du bureau" value="${editingM?escAttr(editingM.legende||''):''}">
+        <label>Photo ou vidéo${editingM?' (laisser vide pour garder le média actuel)':''}</label>
+        ${editingM ? adminCurrentMediaHTML(editingM) : ''}
+        <input type="file" accept="image/*,video/*" id="ad-media-photo">
+        <div id="ad-media-new-preview"></div>
         <div id="ad-media-poster-preview"></div>
-        <label style="margin-top:6px;">ou lien vidéo YouTube / Vimeo</label><input id="ad-media-video-url" placeholder="https://youtube.com/watch?v=..." value="${editingM && editingM.video && isExternalVideoUrl(editingM.video) ? editingM.video : ''}">
+        <label style="margin-top:6px;">ou lien vidéo YouTube / Vimeo</label><input id="ad-media-video-url" placeholder="https://youtube.com/watch?v=..." value="${escAttr(editingM && editingM.video && isExternalVideoUrl(editingM.video) ? editingM.video : '')}">
         <div class="row">
           <button class="btn-primary" onclick="publishMedia()">${editingM?'Enregistrer les modifications':'Publier'}</button>
           ${editingM ? `<button class="btn-ghost" style="border-color:var(--line); color:var(--ink);" onclick="editingMediaId=null; renderAdminContent();">Annuler</button>` : ''}
@@ -6844,6 +6896,7 @@ function renderAdminContent(){
       <div>${scopedMedias.map(m => `<div class="admin-list-row"><span>${m.legende}${m.video?' &#127909;':''}</span><span class="meta">${fmtDate(m.date)} <button class="link-btn" style="color:var(--teal-dark);" onclick="editMedia('${m.id}')">Modifier</button><button class="link-btn" onclick="deleteMedia('${m.id}')">Supprimer</button></span></div>`).join("") || '<p class="form-note">Aucune photo publiée.</p>'}
       ${seedVisible.map(x => `<div class="admin-list-row"><span>${x.m.legende||'Photo du groupe'}</span><span class="meta">photo d'origine <button class="link-btn" onclick="deleteSeedPhoto(${x.i})">Supprimer</button></span></div>`).join("")}</div>`;
     setupVideoFrameCapture('ad-media-photo', 'ad-media-poster-preview');
+    adminWatchNewMedia('ad-media-photo', 'ad-media-new-preview');
   }
   if(adminTab === 'candidatures'){
     // Vue CRE (+ SG, Pr, ou bureau d'une promotion pour ses propres dossiers) :
@@ -6916,9 +6969,9 @@ function renderAdminContent(){
   if(adminTab === 'parametres'){
     el.innerHTML = `
       <div class="check-step">
-        <label>Lien Facebook</label><input id="ad-set-fb" value="${getFacebookUrl()}">
-        <label>Email de contact</label><input id="ad-set-email" placeholder="Ex : nom.prenom@gmail.com" value="${getContactEmail()}">
-        <label>Téléphone du secrétariat</label><input id="ad-set-phone" value="${getContactPhone()}">
+        <label>Lien Facebook</label><input id="ad-set-fb" value="${escAttr(getFacebookUrl())}">
+        <label>Email de contact</label><input id="ad-set-email" placeholder="Ex : nom.prenom@gmail.com" value="${escAttr(getContactEmail())}">
+        <label>Téléphone du secrétariat</label><input id="ad-set-phone" value="${escAttr(getContactPhone())}">
         <label>Lien du groupe WhatsApp (envoyé aux candidats acceptés)</label><input id="ad-set-group" placeholder="https://chat.whatsapp.com/..." value="${(DATA.settings.groupLink||'').replace(/"/g,'&quot;')}">
         <label>Texte sous le logo (bas de page)</label><textarea id="ad-set-footer-tagline" rows="2" style="width:100%; font-family:inherit; font-size:0.85rem; padding:10px 12px; border:1px solid var(--line); border-radius:8px;">${getFooterTagline()}</textarea>
         <button class="btn-primary" onclick="saveSettings()">Enregistrer</button>
@@ -7465,7 +7518,7 @@ async function publishMedia(){
     const m = DATA.medias.find(x => x.id === editingMediaId && (x.promotionId || null) === ((currentRole && currentRole.promotionId) || null));
     if(m){
       m.legende = legende || m.legende;
-      if(file || videoUrl){ m.photo = photo; m.video = video; if(poster) m.poster = poster; }
+      if(file || (videoUrl && videoUrl !== m.video)){ m.photo = photo; m.video = video; m.poster = poster || null; }   // sinon le média actuel reste intact
       m.maj = Date.now();      // date et heure de la dernière mise à jour
     }
     editingMediaId = null;
@@ -7901,6 +7954,209 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape') closePromoShe
 
 <!-- Détection de visages (pico.js, licence MIT) : le logo se réduit quand il cacherait un visage. -->
 <script>
+/* This library is released under the MIT license, see https://github.com/nenadmarkus/picojs */
+pico = {}
+
+pico.unpack_cascade = function(bytes)
+{
+	//
+	const dview = new DataView(new ArrayBuffer(4));
+	/*
+		we skip the first 8 bytes of the cascade file
+		(cascade version number and some data used during the learning process)
+	*/
+	let p = 8;
+	/*
+		read the depth (size) of each tree first: a 32-bit signed integer
+	*/
+	dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+	const tdepth = dview.getInt32(0, true);
+	p = p + 4
+	/*
+		next, read the number of trees in the cascade: another 32-bit signed integer
+	*/
+	dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+	const ntrees = dview.getInt32(0, true);
+	p = p + 4
+	/*
+		read the actual trees and cascade thresholds
+	*/
+	const tcodes_ls = [];
+	const tpreds_ls = [];
+	const thresh_ls = [];
+	for(let t=0; t<ntrees; ++t)
+	{
+		// read the binary tests placed in internal tree nodes
+		Array.prototype.push.apply(tcodes_ls, [0, 0, 0, 0]);
+		Array.prototype.push.apply(tcodes_ls, bytes.slice(p, p+4*Math.pow(2, tdepth)-4));
+		p = p + 4*Math.pow(2, tdepth)-4;
+		// read the prediction in the leaf nodes of the tree
+		for(let i=0; i<Math.pow(2, tdepth); ++i)
+		{
+			dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+			tpreds_ls.push(dview.getFloat32(0, true));
+			p = p + 4;
+		}
+		// read the threshold
+		dview.setUint8(0, bytes[p+0]), dview.setUint8(1, bytes[p+1]), dview.setUint8(2, bytes[p+2]), dview.setUint8(3, bytes[p+3]);
+		thresh_ls.push(dview.getFloat32(0, true));
+		p = p + 4;
+	}
+	const tcodes = new Int8Array(tcodes_ls);
+	const tpreds = new Float32Array(tpreds_ls);
+	const thresh = new Float32Array(thresh_ls);
+	/*
+		construct the classification function from the read data
+	*/
+	function classify_region(r, c, s, pixels, ldim)
+	{
+		 r = 256*r;
+		 c = 256*c;
+		 let root = 0;
+		 let o = 0.0;
+		 const pow2tdepth = Math.pow(2, tdepth) >> 0; // '>>0' transforms this number to int
+
+		 for(let i=0; i<ntrees; ++i)
+		 {
+			let idx = 1;
+			for(let j=0; j<tdepth; ++j)
+				// we use '>> 8' here to perform an integer division: this seems important for performance
+				idx = 2*idx + (pixels[((r+tcodes[root + 4*idx + 0]*s) >> 8)*ldim+((c+tcodes[root + 4*idx + 1]*s) >> 8)]<=pixels[((r+tcodes[root + 4*idx + 2]*s) >> 8)*ldim+((c+tcodes[root + 4*idx + 3]*s) >> 8)]);
+
+			 o = o + tpreds[pow2tdepth*i + idx-pow2tdepth];
+
+			 if(o<=thresh[i])
+				 return -1;
+
+			 root += 4*pow2tdepth;
+		}
+		return o - thresh[ntrees-1];
+	}
+	/*
+		we're done
+	*/
+	return classify_region;
+}
+
+pico.run_cascade = function(image, classify_region, params)
+{
+	const pixels = image.pixels;
+	const nrows = image.nrows;
+	const ncols = image.ncols;
+	const ldim = image.ldim;
+
+	const shiftfactor = params.shiftfactor;
+	const minsize = params.minsize;
+	const maxsize = params.maxsize;
+	const scalefactor = params.scalefactor;
+
+	let scale = minsize;
+	const detections = [];
+
+	while(scale<=maxsize)
+	{
+		const step = Math.max(shiftfactor*scale, 1) >> 0; // '>>0' transforms this number to int
+		const offset = (scale/2 + 1) >> 0;
+
+		for(let r=offset; r<=nrows-offset; r+=step)
+			for(let c=offset; c<=ncols-offset; c+=step)
+			{
+				const q = classify_region(r, c, scale, pixels, ldim);
+				if (q > 0.0)
+					detections.push([r, c, scale, q]);
+			}
+		
+		scale = scale*scalefactor;
+	}
+
+    return detections;
+}
+
+pico.cluster_detections = function(dets, iouthreshold)
+{
+	/*
+		sort detections by their score
+	*/
+	dets = dets.sort(function(a, b) {
+		return b[3] - a[3];
+	});
+	/*
+		this helper function calculates the intersection over union for two detections
+	*/
+	function calculate_iou(det1, det2)
+	{
+		// unpack the position and size of each detection
+		const r1=det1[0], c1=det1[1], s1=det1[2];
+		const r2=det2[0], c2=det2[1], s2=det2[2];
+		// calculate detection overlap in each dimension
+		const overr = Math.max(0, Math.min(r1+s1/2, r2+s2/2) - Math.max(r1-s1/2, r2-s2/2));
+		const overc = Math.max(0, Math.min(c1+s1/2, c2+s2/2) - Math.max(c1-s1/2, c2-s2/2));
+		// calculate and return IoU
+		return overr*overc/(s1*s1+s2*s2-overr*overc);
+	}
+	/*
+		do clustering through non-maximum suppression
+	*/
+	const assignments = new Array(dets.length).fill(0);
+	const clusters = [];
+	for(let i=0; i<dets.length; ++i)
+	{
+		// is this detection assigned to a cluster?
+		if(assignments[i]==0)
+		{
+			// it is not:
+			// now we make a cluster out of it and see whether some other detections belong to it
+			let r=0.0, c=0.0, s=0.0, q=0.0, n=0;
+			for(let j=i; j<dets.length; ++j)
+				if(calculate_iou(dets[i], dets[j])>iouthreshold)
+				{
+					assignments[j] = 1;
+					r = r + dets[j][0];
+					c = c + dets[j][1];
+					s = s + dets[j][2];
+					q = q + dets[j][3];
+					n = n + 1;
+				}
+			// make a cluster representative
+			clusters.push([r/n, c/n, s/n, q]);
+		}
+	}
+
+	return clusters;
+}
+
+pico.instantiate_detection_memory = function(size)
+{
+	/*
+		initialize a circular buffer of `size` elements
+	*/
+	let n = 0;
+	const memory = [];
+	for(let i=0; i<size; ++i)
+		memory.push([]);
+	/*
+		build a function that:
+		(1) inserts the current frame's detections into the buffer;
+		(2) merges all detections from the last `size` frames and returns them
+	*/
+	function update_memory(dets)
+	{
+		memory[n] = dets;
+		n = (n+1)%memory.length;
+		dets = [];
+		for(i=0; i<memory.length; ++i)
+			dets = dets.concat(memory[i]);
+		//
+		return dets;
+	}
+	/*
+		we're done
+	*/
+	return update_memory;
+}
+
+</script>
+<script type="text/plain" id="picosrc">
 /* This library is released under the MIT license, see https://github.com/nenadmarkus/picojs */
 pico = {}
 
@@ -10836,35 +11092,84 @@ o2f8POn0Z74p0OS+KSfgvaj+zrxBouw+hDp+O+9ZWr7mNMI+kikxvKcxib6pjpA9VHT1vw==
     }
     return { corner: best ? best.corner : corners[0], k: kmin };
   }
+
+  // fusion des visages trouvés par plusieurs passes d'analyse : on garde le plus sûr quand deux se recouvrent
+  function ffMerge(list){
+    var sorted = list.slice().sort(function(a, b){ return b.q - a.q; }), keep = [];
+    for(var i = 0; i < sorted.length; i++){
+      var d = sorted[i], dup = false;
+      for(var j = 0; j < keep.length && !dup; j++){
+        var k = keep[j], w = Math.min(d.x + d.w, k.x + k.w) - Math.max(d.x, k.x), h = Math.min(d.y + d.h, k.y + k.h) - Math.max(d.y, k.y);
+        if(w > 0 && h > 0){ var inter = w * h; if(inter / (d.w * d.h + k.w * k.h - inter) > 0.3) dup = true; }
+      }
+      if(!dup) keep.push(d);
+    }
+    return keep;
+  }
 /*FF-CORE-END*/
 
-  var FF = { classify:null, cache:Object.create(null), queue:Promise.resolve() };
-  function getClassify(){
-    if(!FF.classify){
-      var el = document.getElementById('ffdata');
-      var bin = atob(el.textContent.replace(/\s+/g, ''));
-      var a = new Int8Array(bin.length);
-      for(var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
-      FF.classify = pico.unpack_cascade(a);
-    }
-    return FF.classify;
+  var FF = { classify:null, cache:Object.create(null), queue:Promise.resolve(), worker:null, workerOk:null, wid:0, pending:Object.create(null) };
+  var PASSES = [400, 480];        // deux tailles d'analyse : le détecteur est sensible à l'échelle, les deux passes se complètent
+  function cascadeBytes(){
+    var bin = atob(document.getElementById('ffdata').textContent.replace(/\s+/g, ''));
+    var a = new Int8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
   }
-  function runDetect(im){
-    var nw = im.naturalWidth, nh = im.naturalHeight; if(!nw || !nh) return [];
-    var sc = Math.min(1, 480 / Math.max(nw, nh)), W = Math.max(1, Math.round(nw * sc)), H = Math.max(1, Math.round(nh * sc));
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, W, H);
-    var px = cx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
-    for(var i = 0; i < W * H; i++) g[i] = (2 * px[4 * i] + 7 * px[4 * i + 1] + px[4 * i + 2]) / 10;
-    var dets = pico.run_cascade({ pixels: g, nrows: H, ncols: W, ldim: W }, getClassify(),
-      { shiftfactor: 0.1, minsize: Math.max(16, Math.round(Math.min(W, H) * 0.05)), maxsize: 1000, scalefactor: 1.1 });
-    dets = pico.cluster_detections(dets, 0.2);
+  function getClassify(){ if(!FF.classify) FF.classify = pico.unpack_cascade(cascadeBytes()); return FF.classify; }
+  // analyse dans un processus séparé (le site ne se fige pas) ; sinon, dans la page
+  var WORKER_BODY = '\nvar cls=null;\nonmessage=function(e){var d=e.data;if(d.init){cls=pico.unpack_cascade(new Int8Array(d.init));return;}'
+    + 'try{var out=[];for(var p=0;p<d.passes.length;p++){var P=d.passes[p],g=new Uint8Array(P.px),W=P.W,H=P.H;'
+    + 'var dets=pico.run_cascade({pixels:g,nrows:H,ncols:W,ldim:W},cls,{shiftfactor:0.05,minsize:Math.max(16,Math.round(Math.min(W,H)*0.05)),maxsize:1000,scalefactor:1.1});'
+    + 'dets=pico.cluster_detections(dets,0.2);for(var k=0;k<dets.length;k++){var q=dets[k];if(q[3]>4){var s=q[2];'
+    + 'out.push({x:(q[1]-s*0.65)/W,y:(q[0]-s*0.85)/H,w:(s*1.3)/W,h:(s*1.7)/H,q:q[3]});}}}'
+    + 'postMessage({id:d.id,dets:out});}catch(err){postMessage({id:d.id,dets:[],error:String(err)});}};';
+  function getWorker(){
+    if(FF.workerOk !== null) return FF.worker;
+    try{
+      var src = document.getElementById('picosrc').textContent + WORKER_BODY;
+      var w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = function(e){ var cb = FF.pending[e.data.id]; if(cb){ delete FF.pending[e.data.id]; cb(e.data.dets || []); } };
+      w.onerror = function(){ FF.workerOk = false; for(var id in FF.pending){ var cb = FF.pending[id]; delete FF.pending[id]; cb(null); } };
+      var cb = cascadeBytes(); w.postMessage({ init: cb.buffer });
+      FF.worker = w; FF.workerOk = true;
+    }catch(e){ FF.workerOk = false; FF.worker = null; }
+    return FF.worker;
+  }
+  function analyseMain(passes){
     var out = [];
-    for(var k = 0; k < dets.length; k++){
-      var d = dets[k];
-      if(d[3] > 5){ var s = d[2]; out.push({ x: (d[1] - s * 0.65) / W, y: (d[0] - s * 0.85) / H, w: (s * 1.3) / W, h: (s * 1.7) / H }); }
+    for(var p = 0; p < passes.length; p++){
+      var P = passes[p], W = P.W, H = P.H;
+      var dets = pico.run_cascade({ pixels: new Uint8Array(P.px), nrows: H, ncols: W, ldim: W }, getClassify(),
+        { shiftfactor: 0.05, minsize: Math.max(16, Math.round(Math.min(W, H) * 0.05)), maxsize: 1000, scalefactor: 1.1 });
+      dets = pico.cluster_detections(dets, 0.2);
+      for(var k = 0; k < dets.length; k++){ var q = dets[k]; if(q[3] > 4){ var s = q[2]; out.push({ x: (q[1] - s * 0.65) / W, y: (q[0] - s * 0.85) / H, w: (s * 1.3) / W, h: (s * 1.7) / H, q: q[3] }); } }
     }
     return out;
+  }
+  function analyse(passes){
+    return new Promise(function(resolve){
+      var w = getWorker();
+      if(!w){ try{ resolve(ffMerge(analyseMain(passes))); }catch(e){ resolve([]); } return; }
+      var id = ++FF.wid;
+      FF.pending[id] = function(dets){
+        if(dets === null){ try{ resolve(ffMerge(analyseMain(passes))); }catch(e){ resolve([]); } } else resolve(ffMerge(dets));
+      };
+      w.postMessage({ id: id, passes: passes }, passes.map(function(p){ return p.px; }));
+    });
+  }
+  function grayPasses(im){
+    var nw = im.naturalWidth, nh = im.naturalHeight; if(!nw || !nh) return [];
+    var res = [];
+    for(var n = 0; n < PASSES.length; n++){
+      var sc = PASSES[n] / Math.max(nw, nh), W = Math.max(1, Math.round(nw * sc)), H = Math.max(1, Math.round(nh * sc));
+      var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, W, H);
+      var px = cx.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H);
+      for(var i = 0; i < W * H; i++) g[i] = (2 * px[4 * i] + 7 * px[4 * i + 1] + px[4 * i + 2]) / 10;
+      res.push({ px: g.buffer, W: W, H: H });
+    }
+    return res;
   }
   // une photo à la fois (pour ne pas ralentir le site) ; le résultat est mémorisé
   function detect(src){
@@ -10872,7 +11177,7 @@ o2f8POn0Z74p0OS+KSfgvaj+zrxBouw+hDp+O+9ZWr7mNMI+kikxvKcxib6pjpA9VHT1vw==
     var job = function(){
       return new Promise(function(resolve){
         var im = new Image(); im.crossOrigin = 'anonymous';
-        im.onload = function(){ setTimeout(function(){ try{ resolve(runDetect(im)); }catch(e){ resolve([]); } }, 0); };
+        im.onload = function(){ setTimeout(function(){ try{ analyse(grayPasses(im)).then(resolve); }catch(e){ resolve([]); } }, 0); };
         im.onerror = function(){ resolve([]); };
         im.src = src;
       });

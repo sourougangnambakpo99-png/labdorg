@@ -14,7 +14,7 @@
     if(kind === 'file' ? !okFile : !okEmbed) return;
     window.stop();
     var T0 = parseFloat(P.get('t')) || 0, R0 = parseFloat(P.get('r')) || 1, M0 = P.get('m') === '1';
-    var RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+    var RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
     var SV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
     var IC = {
       play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
@@ -2038,7 +2038,7 @@ function videoSeekBy(delta){
   showSeekHint(delta); return true;
 }
 // ---------- Vitesse de lecture, lecture en miniature, minute au survol de la barre ----------
-const VT_RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const VT_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const VT_ICON_SPEED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.3 17a10 10 0 1 1 17.4 0"/></svg>';
 const VT_ICON_PIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="6" height="5" rx="1" fill="currentColor"/></svg>';
 const VT_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
@@ -2084,7 +2084,7 @@ function vtPlay(btn){
   if(tb){ toggleExtVideo(tb); vtPaint(layer); return; }
   if(f) vidCmd(f, layer.classList.contains('is-playing') ? 'pause' : 'play');
 }
-function vtRate(btn){            // chaque appui passe à la vitesse suivante (0,5× → 0,75× → 1× → 1,25× → 1,5× → 2× → 0,5×)
+function vtRate(btn){            // chaque appui passe à la vitesse suivante (0,5× → 0,75× → 1× → 1,25× → 1,5× → 1,75× → 2× → 0,5×)
   const layer = vtLayer(btn); if(!layer) return;
   const cur = vtState(layer).rate, i = VT_RATES.indexOf(cur);
   setVideoRate(layer, VT_RATES[(i + 1) % VT_RATES.length]);
@@ -5722,7 +5722,7 @@ function adminCurrentMediaHTML(m){
     kind = 'Photo'; thumb = '<img src="' + m.photo + '" alt="">';
   }
   if(!thumb) return '';
-  return '<div class="ad-current-media">' + thumb + '<div><b>Média actuel : ' + kind + '</b><span>Il est conservé tel quel tant que tu n\'en choisis pas un autre ci-dessous.</span></div></div>';
+  return '<div class="ad-current-media">' + thumb + '<div><b>Média actuel : ' + kind + '</b></div></div>';
 }
 // Aperçu de la nouvelle photo choisie (avec la possibilité d'annuler ce choix).
 function adminWatchNewMedia(inputId, previewId){
@@ -5731,7 +5731,7 @@ function adminWatchNewMedia(inputId, previewId){
     const pv = document.getElementById(previewId); if(!pv) return;
     const f = fi.files[0];
     if(!f || !f.type.startsWith('image/')){ pv.innerHTML = ''; return; }
-    pv.innerHTML = '<div class="ad-current-media"><img src="' + URL.createObjectURL(f) + '" alt=""><div><b>Nouvelle photo</b><span>Elle remplacera l\'actuelle à l\'enregistrement.</span>'
+    pv.innerHTML = '<div class="ad-current-media"><img src="' + URL.createObjectURL(f) + '" alt=""><div><b>Nouvelle photo</b>'
       + '<button type="button" class="link-btn" style="color:var(--teal-dark);" onclick="document.getElementById(\'' + inputId + '\').value=\'\'; document.getElementById(\'' + previewId + '\').innerHTML=\'\';">Annuler ce choix</button></div></div>';
   });
 }
@@ -6634,7 +6634,7 @@ function renderAdminContent(){
         <label>Description</label>
         ${fmtBarHTML('ad-art-desc')}
         <textarea id="ad-art-desc" placeholder="Description">${editing?escapeHTML(editing.description):''}</textarea>
-        <label>Photo${editing?' (laisser vide pour garder la photo actuelle)':''}</label><input type="file" accept="image/*,video/*" id="ad-art-photo">
+        <label>Photo</label><input type="file" accept="image/*,video/*" id="ad-art-photo">
         <div id="ad-art-auto-thumb"></div>
         <div class="frame-picker" id="frame-ad-art-photo"></div>
         <p class="frame-hint">Cliquez sur l'aperçu pour choisir la partie de la photo qui s'affichera.</p>
@@ -6882,7 +6882,7 @@ function renderAdminContent(){
       <div class="check-step" style="margin-bottom:20px;">
         ${editingM ? `<p class="form-note" style="color:var(--teal-dark);">Modification de « ${escapeHTML(editingM.legende||'')} »</p>` : ''}
         <label>Noms des personnes sur la photo</label><input id="ad-media-legende" placeholder="Ex : Rencontre du bureau" value="${editingM?escAttr(editingM.legende||''):''}">
-        <label>Photo ou vidéo${editingM?' (laisser vide pour garder le média actuel)':''}</label>
+        <label>Photo ou vidéo</label>
         ${editingM ? adminCurrentMediaHTML(editingM) : ''}
         <input type="file" accept="image/*,video/*" id="ad-media-photo">
         <div id="ad-media-new-preview"></div>

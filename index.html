@@ -51,6 +51,8 @@
     var st = $('st'), S = { cur:0, dur:0, playing:false, rate:R0, muted:M0 }, v = null, yt = null, appliedRate = false;
     function fmt(t){ t = Math.max(0, Math.floor(t || 0)); var h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60; return (h ? h + ':' + (m < 10 ? '0' : '') + m : m) + ':' + (s < 10 ? '0' : '') + s; }
     function ytCmd(func, args){ try{ yt.contentWindow.postMessage(JSON.stringify({ event:'command', func:func, args:args || '' }), '*'); }catch(e){} }
+    function hd(){ ytCmd('setPlaybackQuality', ['hd1080']); ytCmd('setPlaybackQualityRange', ['hd720', 'hd1080']); }   // demande la haute définition (YouTube garde le dernier mot)
+    var rzT = null; window.addEventListener('resize', function(){ clearTimeout(rzT); rzT = setTimeout(function(){ if(yt) hd(); }, 400); });
 
     // ----- lecteur -----
     if(kind === 'vm'){                                    // Vimeo : son propre lecteur, sans nos commandes
@@ -74,7 +76,7 @@
       yt = document.createElement('iframe'); yt.src = u.toString(); yt.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; yt.setAttribute('allowfullscreen', ''); yt.referrerPolicy = 'strict-origin-when-cross-origin';
       st.appendChild(yt);
       var hello = function(){ try{ yt.contentWindow.postMessage(JSON.stringify({ event:'listening', id:1, channel:'widget' }), '*'); }catch(e){} };
-      yt.addEventListener('load', function(){ hello(); setTimeout(hello, 400); setTimeout(hello, 1500); setTimeout(function(){ ytCmd('setPlaybackRate', [R0]); }, 1500); });
+      yt.addEventListener('load', function(){ hello(); setTimeout(hello, 400); setTimeout(hello, 1500); setTimeout(function(){ ytCmd('setPlaybackRate', [R0]); hd(); }, 1500); });
       window.addEventListener('message', function(e){
         if(!yt || e.source !== yt.contentWindow) return;
         var d; try{ d = JSON.parse(e.data); }catch(x){ return; }
@@ -85,7 +87,7 @@
         if(typeof i.muted === 'boolean'){ S.muted = i.muted; paintMute(); }
         if(typeof i.playerState === 'number'){
           S.playing = (i.playerState === 1); paintPlay();
-          if(S.playing && !appliedRate){ appliedRate = true; ytCmd('setPlaybackRate', [R0]); }
+          if(S.playing && !appliedRate){ appliedRate = true; ytCmd('setPlaybackRate', [R0]); hd(); }
           if(!S.playing) wake();
         }
         paint();
@@ -2207,7 +2209,8 @@ async function pipMini(layer, v, f, src){
     vidCmd(f, 'pause');                                                          // la vidéo continue dans la miniature, à l'endroit où elle en était
     if(kind === 'vm') url = src.split('#')[0] + (src.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1#t=' + Math.floor(cur) + 's';
   }
-  const pw = await window.documentPictureInPicture.requestWindow({ width: 480, height: 300 });
+  const pwW = Math.max(480, Math.min(800, Math.round((screen.availWidth || 1280) * 0.6)));      // plus la fenêtre est grande, plus YouTube envoie une image nette
+  const pw = await window.documentPictureInPicture.requestWindow({ width: pwW, height: Math.round(pwW * 9 / 16) });
   pw.document.body.style.cssText = 'margin:0; background:#000; overflow:hidden;';
   const nf = pw.document.createElement('iframe');
   nf.src = location.origin + location.pathname + '?labdpip=' + encodeURIComponent(url) + '&k=' + kind + '&t=' + Math.floor(cur) + '&r=' + rate + '&m=' + (muted ? 1 : 0);

@@ -1097,6 +1097,16 @@
   .ad-current-media img, .ad-current-media video{width:128px; height:84px; object-fit:cover; border-radius:8px; background:#000; flex:none;}
   .ad-current-media div{display:flex; flex-direction:column; gap:3px; font-size:0.82rem; color:var(--ink);}
   .ad-current-media div span{opacity:0.75;}
+  /* Téléphone couché (paysage) : les commandes passent dans une colonne sur le côté, la vidéo occupe toute la hauteur de l'écran */
+  @media (orientation:landscape) and (max-height:520px){
+    #fsViewer{flex-direction:row;}
+    #fsViewer .fs-cap{display:none;}
+    #fsViewer .fs-band{order:-1; flex:none; width:58px; min-height:0; padding:8px 6px; padding-left:calc(6px + env(safe-area-inset-left, 0px)); box-sizing:content-box; border-top:0; border-right:1px solid rgba(255,255,255,0.08); align-items:center; justify-content:center;}
+    #fsViewer .fs-vbar .vbar{flex-direction:column; flex-wrap:nowrap; gap:4px;}
+    #fsViewer .fs-vbar .vb{width:40px; min-width:40px; height:34px; padding:0;}
+    #fsViewer .fs-vbar .vb-sp{display:none;}
+    #fsViewer .fs-stage{min-width:0;}
+  }
   /* Signe de vitesse / de son au centre de la vidéo */
   .vsign{position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); z-index:9; display:flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; background:rgba(0,0,0,0.66); color:#fff; font:800 1.15rem 'Space Grotesk', sans-serif; pointer-events:none; white-space:nowrap; animation:vsignAnim 1s ease-out both;}
   .vsign svg{width:26px; height:26px; flex:none;}
@@ -2328,6 +2338,15 @@ function fitVideoModal(){
   if(typeof lbSizeMark === 'function') lbSizeMark();
 }
 window.addEventListener('resize', fitVideoModal);
+let fsAuto = false;      // l'affichage en grand a été ouvert automatiquement depuis la fenêtre vidéo (téléphone en paysage)
+function isLandscapePhone(){ return window.matchMedia('(orientation: landscape) and (max-height: 520px) and (pointer: coarse)').matches; }
+let rotT = null;
+window.addEventListener('resize', () => {
+  clearTimeout(rotT);
+  rotT = setTimeout(() => {
+    if(!fsOn && isLandscapePhone() && modalOverlay.classList.contains('open') && modalContent.classList.contains('vfit') && lbCurrent && lbCurrent.video){ fsAuto = true; openFullMedia(true); }
+  }, 350);
+});
 function startVideoModal(){
   const ov = document.getElementById('modalOverlay'), box = document.getElementById('modalContent');
   if(ov) ov.classList.add('vfit'); if(box) box.classList.add('vfit');
@@ -2341,6 +2360,7 @@ function startVideoModal(){
     watchVideoSigns(fv);
     if(!fv.paused) setPlaying(box, true);
   }
+  if(isLandscapePhone() && lbCurrent && lbCurrent.video){ fsAuto = true; setTimeout(() => openFullMedia(true), 80); }
 }
 function videoTileHTML(src, poster, expandCall, extraStyle, auto){
   if(isExternalVideoUrl(src)){
@@ -3280,6 +3300,7 @@ function closeFullMediaNow(){
   fsOn = false;
   const lbVid = document.querySelector('.lb-video video'); if(lbVid) lbVid.play().catch(()=>{});
   resumeBackgroundVideos();
+  if(fsAuto){ fsAuto = false; closeModal(); }       // ouvert automatiquement : on ferme aussi la fenêtre vidéo qui est derrière
 }
 function closeFullMedia(){
   closeFullMediaNow();
@@ -3845,8 +3866,7 @@ function openBdayModal(){
   let conf = ''; for(let i = 0; i < 40; i++){ conf += `<i class="bday-confetti" style="left:${Math.random()*100}%; background:${colors[i % colors.length]}; animation-duration:${3 + Math.random()*3}s; animation-delay:${Math.random()*2}s;"></i>`; }
   m.innerHTML = conf + `<div class="bday-card${multi ? ' multi' : ''}" role="dialog" aria-modal="true" aria-label="Joyeux anniversaire">
     ${people}
-    <button type="button" class="bday-ok" onclick="bdayClose()">Merci !</button>
-    <p class="bday-hint">Ce message reste en haut à droite de l'écran pour le revoir et le partager.</p></div>`;
+    <button type="button" class="bday-ok" onclick="bdayClose()">Merci !</button></div>`;
   m.addEventListener('click', e => { if(e.target === m) bdayClose(); });
   document.body.appendChild(m);
   bdayToday.forEach((x, i) => {
@@ -4022,10 +4042,13 @@ function bdayPoster(x){
 }
 // Photo d'un membre rendue exactement comme sur le site (clic sur son avatar) : logo « LABD Org » en haut à droite + bandeau du poste en bas.
 function bdayProfileImage(x){
-  const key = 'profil|' + x.nom + '|' + (x.abbr || '') + '|' + (x.photo ? x.photo.length : 0);
+  const key = 'profil2|' + x.nom + '|' + (x.abbr || '') + '|' + (x.photo ? x.photo.length : 0);
   if(bdayPosterCache[key]) return bdayPosterCache[key];
   return bdayPosterCache[key] = (async () => {
-    let mark = ''; try{ mark = postMarkText(x.nom); }catch(e){ mark = ''; }
+    // Mention du bas : « Joyeux annif NOM Prénom • POSTE LABD » (ou « • LABD » seul pour un membre sans poste)
+    let poste = String(x.abbr || '').trim().toUpperCase();
+    if(!poste){ try{ const m = findPostHolder(x.nom); if(m) poste = String(m.abbr || m.role || '').trim().toUpperCase(); }catch(e){} }
+    const mark = { line: 'Joyeux annif ' + x.nom + ' \u2022 ' + (poste ? poste + ' ' : '') + 'LABD' };
     const out = await watermarkImageDataUrl(x.photo, mark);
     return out.startsWith('data:') ? dataUrlToBlob(out) : await (await fetch(out)).blob();
   })();
@@ -5159,6 +5182,23 @@ async function loadImageForCanvas(src){
 }
 function wmCircleClip(ctx, cx, cy, r){ ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.closePath(); }
 // Incruste réellement le logo dans l'image (en haut à droite) : il reste présent après téléchargement.
+// Bandeau du bas avec une phrase sur une seule ligne (même style que le bandeau du poste), réduite si besoin pour tenir dans la photo.
+function wmDrawLineBand(ctx, W, H, D, k, line){
+  const F = Math.max(11, D * 0.028) * k, pf = F * 1.068;
+  const bandH = F * 0.8 + pf + F * 0.95, bandY = H - bandH;
+  ctx.fillStyle = 'rgba(8,20,40,0.66)'; ctx.fillRect(0, bandY, W, bandH);
+  const tl = 2 * k; ctx.fillStyle = '#05b3c2'; ctx.fillRect(0, H - tl, W, tl);
+  const rowCy = H - F * 0.95 - pf / 2, base = rowCy + pf * 0.35;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#ffffff';
+  if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  let fs = pf * 1.15; const set = () => { ctx.font = `700 ${fs}px "Space Grotesk", sans-serif`; };
+  set(); const tw = ctx.measureText(line).width, maxW = W * 0.92;
+  if(tw > maxW){ fs *= maxW / tw; set(); }
+  ctx.shadowColor = 'rgba(0,10,25,0.5)'; ctx.shadowBlur = pf * 0.25; ctx.shadowOffsetY = pf * 0.07;
+  ctx.fillText(line, W / 2, base);
+  ctx.restore();
+}
 async function watermarkImageDataUrl(src, mark){
   try{ await Promise.all([document.fonts.load('700 40px "Space Grotesk"'), document.fonts.load('500 40px "Space Grotesk"')]); }catch(e){}     // police du logo « LABD Org » (Space Grotesk)
   try{
@@ -5202,7 +5242,9 @@ async function watermarkImageDataUrl(src, mark){
     if('letterSpacing' in ctx) ctx.letterSpacing = (fsT * 0.01) + 'px';
     ctx.fillText('LABD Org', logo ? x0 + size + gap : W - inset - tw, cy);
     ctx.restore();
-    if(mark){
+    if(mark && mark.line){
+      wmDrawLineBand(ctx, W, H, D, k, mark.line);
+    } else if(mark){
       // Mention du poste : mêmes proportions que sur le site (bandeau uni bleu nuit, trait turquoise, filets, texte espacé).
       const F = Math.max(11, D * 0.028) * k, pf = F * 1.068, sp = pf * 0.5;
       const bandH = F * 0.8 + pf + F * 0.95, bandY = H - bandH;

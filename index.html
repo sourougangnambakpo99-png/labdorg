@@ -4245,7 +4245,17 @@ function fillFromMember(px, num){
   set('nom', m.nom || ''); set('email', m.email || ''); set('phone', m.phone || '');
   const [mm, dd] = String(m.anniv || '').split('-').map(x => parseInt(x, 10));
   set('bm', mm || ''); set('bj', dd || '');
+  ['role', 'abbr'].forEach(k => { const e = document.getElementById('ad-' + px + '-' + k); if(e && !e.readOnly && m[k]) e.value = m[k]; });
   pendingFromMember = { px: px, num: num, nom: m.nom };
+}
+async function carryOverMemberInfo(promoId, f, m, b){
+  const skip = ['num', 'cat', 'pwHash'];
+  Object.keys(m).forEach(k => { if(skip.includes(k)) return; if(b[k] === undefined || b[k] === null || b[k] === '') b[k] = m[k]; });
+  const oldK = memberKeyOf(promoId, f.num), newK = memberKeyOf(promoId, b.num);
+  if(oldK !== newK){
+    if(DATA.memberCodes && DATA.memberCodes[oldK]){ DATA.memberCodes[newK] = DATA.memberCodes[oldK]; delete DATA.memberCodes[oldK]; await storageSet('member-codes', DATA.memberCodes); }
+    if(DATA.memberCodesPlain && DATA.memberCodesPlain[oldK]){ DATA.memberCodesPlain[newK] = DATA.memberCodesPlain[oldK]; delete DATA.memberCodesPlain[oldK]; await storageSet('member-codes-plain', DATA.memberCodesPlain); }
+  }
 }
 async function completeMemberMove(f){
   if(f.px === 'pm'){
@@ -4253,6 +4263,7 @@ async function completeMemberMove(f){
     const b = (promo.bureau || []).find(x => x.nom === f.nom); if(!b) return;
     const i = (promo.membres || []).findIndex(x => x.num === f.num); if(i < 0) return;
     const m = promo.membres[i]; promo.membres.splice(i, 1);
+    await carryOverMemberInfo(managingPromotionId, f, m, b);
     const ph = DATA.memberPhotos[managingPromotionId + '_' + f.num] || m.photo || null;
     const k = managingPromotionId + '_' + b.num;
     if(ph && !DATA.bureauPhotos[k]){ DATA.bureauPhotos[k] = ph; await mapSetItem('bureau-photos', k, ph); }
@@ -4262,6 +4273,8 @@ async function completeMemberMove(f){
     const m = getMembresList().find(x => x.num === f.num); if(!m) return;
     const ph = DATA.memberPhotos[f.num] || m.photo || null;
     if(ph && !DATA.bureauPhotos[b.num]){ DATA.bureauPhotos[b.num] = ph; await mapSetItem('bureau-photos', b.num, ph); }
+    const stored = DATA.membresExtra.find(x => x.num === b.num);
+    if(stored){ await carryOverMemberInfo('__main__', f, m, stored); await storageSet('membres-extra', DATA.membresExtra); }
     const ex = DATA.membresExtra.findIndex(x => x.num === f.num);
     if(ex > -1){ DATA.membresExtra.splice(ex, 1); await storageSet('membres-extra', DATA.membresExtra); }
     else if(!DATA.membresRemoved.includes(f.num)){ DATA.membresRemoved.push(f.num); await storageSet('membres-removed', DATA.membresRemoved); }

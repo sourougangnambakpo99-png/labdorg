@@ -1228,23 +1228,24 @@
 </style>
 <style>.mk-in .labd-mark i{will-change:transform,opacity,clip-path;}</style>
 <style>
-  .mk-in .labd-mark i.g-sol{animation:gcWipe .5s ease-out 0s both !important;}
-  .mk-in .labd-mark i.g-piles{animation:gcRise .7s cubic-bezier(.2,.8,.2,1) .3s both !important;}
-  .mk-in .labd-mark i.g-tablier{animation:gcDepose 1s cubic-bezier(.25,.6,.3,1) .9s both !important;}
-  .mk-in .labd-mark i.g-toit{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 1.5s both !important;}
-  .mk-in .labd-mark i.g-l{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 1.75s both !important;}
-  .mk-in .labd-mark i.g-b{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 1.95s both !important;}
-  .mk-in .labd-mark i.g-d{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 2.15s both !important;}
-  .mk-in .labd-mark i.g-route{animation:gcWipe .75s linear 2.5s both !important;}
-  .mk-in .labd-mark i.g-arc{animation:gcWipe .8s ease-in-out 3.05s both !important;}
-  .mk-in .labd-mark i.g-casque{animation:gcPose .5s cubic-bezier(.3,1.7,.5,1) 3.6s both !important;}
-  .mk-in .labd-mark i.g-rg{animation:gcGlisse .4s ease-out 3.9s both !important;}
-  .mk-in .labd-mark i.g-slogan{animation:gcWipe .7s ease-out 4.2s both !important;}
-  .mk-in .labd-mark i.g-lignes{animation:gcWipe .6s ease-in-out 4.7s both !important;}
+  .mk-in .labd-mark i.g-sol{animation:gcWipe 0.42s ease-out 0s both !important;}
+  .mk-in .labd-mark i.g-piles{animation:gcRise 0.59s cubic-bezier(.2,.8,.2,1) 0.26s both !important;}
+  .mk-in .labd-mark i.g-tablier{animation:gcDepose 0.85s cubic-bezier(.25,.6,.3,1) 0.77s both !important;}
+  .mk-in .labd-mark i.g-toit{animation:gcPose 0.51s cubic-bezier(.22,1.25,.36,1) 1.27s both !important;}
+  .mk-in .labd-mark i.g-l{animation:gcPose 0.51s cubic-bezier(.22,1.25,.36,1) 1.49s both !important;}
+  .mk-in .labd-mark i.g-b{animation:gcPose 0.51s cubic-bezier(.22,1.25,.36,1) 1.66s both !important;}
+  .mk-in .labd-mark i.g-d{animation:gcPose 0.51s cubic-bezier(.22,1.25,.36,1) 1.83s both !important;}
+  .mk-in .labd-mark i.g-route{animation:gcWipe 0.64s linear 2.12s both !important;}
+  .mk-in .labd-mark i.g-arc{animation:gcWipe 0.68s ease-in-out 2.59s both !important;}
+  .mk-in .labd-mark i.g-casque{animation:gcPose 0.42s cubic-bezier(.3,1.7,.5,1) 3.06s both !important;}
+  .mk-in .labd-mark i.g-rg{animation:gcGlisse 0.34s ease-out 3.31s both !important;}
+  .mk-in .labd-mark i.g-slogan{animation:gcWipe 0.59s ease-out 3.57s both !important;}
+  .mk-in .labd-mark i.g-lignes{animation:gcWipe 0.51s ease-in-out 4s both !important;}
   @keyframes gcDepose{from{opacity:0; transform:translateY(-75%)}35%{opacity:1}to{opacity:1; transform:none}}
   .brand .labd-mark{--labd-m:var(--labd-s);}
   .modal-box.lb .watermark-large{top:1px !important; right:3px !important;}
 </style>
+<style>.modal-box .watermark-large{top:0 !important; right:2px !important;}</style>
 </head>
 <body>
 
@@ -2044,7 +2045,7 @@ function markCycleStart(layer){
       st.phase = 'pre'; st.until = st.played + 300;
       layer.classList.add('mk-focus');
     } else if(st.phase === 'pre' && st.played >= st.until){                    // puis le logo grandit (même logo, qui s'agrandit depuis le coin)
-      st.phase = 'in'; st.until = st.played + 2400 + Math.max(3600, Math.min(5800, D * 30));
+      st.phase = 'in'; st.until = st.played + 2400 + Math.max(3300, Math.min(5400, D * 30));
       big.classList.add('mk-in');
     } else if(st.phase === 'in' && st.played >= st.until){                     // il se réduit de nouveau
       st.phase = 'out'; st.until = st.played + 1400;
@@ -5438,6 +5439,8 @@ const LABD_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5
 // Le dessin (avec contour) est calculé une seule fois en image nette, puis réutilisé partout : bien plus léger que de redessiner le filtre à chaque affichage.
 (function(){
   const svgUrl = 'data:image/svg+xml;base64,' + btoa(atob(LABD_MARK.split(',')[1]).replace(/<rect[^>]*>/, ''));
+  const svgUrlB = 'data:image/svg+xml;base64,' + btoa(atob(LABD_MARK.split(',')[1]).replace(/<rect[^>]*>/, '').replace('radius="15"', 'radius="5"'));
+  const imB = new Image();
   ['s', 'm', 'l'].forEach(k => document.documentElement.style.setProperty('--labd-' + k, 'url("' + svgUrl + '")'));
   const im = new Image();
   im.onload = function(){
@@ -5445,11 +5448,12 @@ const LABD_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5
     [['s', Math.round(130 * dpr)], ['m', Math.round(380 * dpr)], ['l', 1400]].forEach(function(z){
       const c = document.createElement('canvas'); c.width = z[1]; c.height = Math.round(z[1] / 1.84);
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
-      if(z[0] === 's'){ x.save(); x.beginPath(); x.rect(0, c.height * 0.71, c.width, c.height); x.clip(); [[.6,0],[-.6,0],[0,.6],[0,-.6]].forEach(function(o){ x.drawImage(im, o[0], o[1], c.width, c.height); }); x.restore(); }
+      x.save(); x.beginPath(); x.rect(0, c.height * 0.727, c.width, c.height); x.clip(); x.clearRect(0, 0, c.width, c.height); x.drawImage(imB, 0, 0, c.width, c.height); x.restore();
       c.toBlob(function(b){ if(!b) return; const u = URL.createObjectURL(b); if(z[0] === 'l') window.LABD_RASTER = u; document.documentElement.style.setProperty('--labd-' + z[0], 'url("' + u + '")'); }, 'image/png');
     });
   };
-  im.src = svgUrl;
+  imB.onload = function(){ im.src = svgUrl; };
+  imB.src = svgUrlB;
 })();
 function labdSpan(){
   const parts = {arc:'0.0 0.0,100.0 0.0,100.0 29.0,24.8 29.0,17.6 48.6,12.5 48.6,12.5 29.0,0.0 29.0',toit:'24.8 29.0,41.3 29.0,41.3 48.0,17.6 48.0',l:'0.0 29.0,12.5 29.0,12.5 58.0,15.0 58.0,15.0 64.8,0.0 64.8',sol:'0.0 64.8,38.6 64.8,38.6 72.4,0.0 72.4',piles:'15.0 55.6,41.3 55.6,41.3 64.8,15.0 64.8',tablier:'15.0 48.0,41.3 48.0,41.3 55.6,15.0 55.6',b:'41.4 29.0,54.8 29.0,54.8 58.4,44.2 64.8,41.4 64.8',d:'54.8 29.0,71.8 29.0,71.8 55.8,54.8 58.4',route:'41.4 64.8,44.2 64.8,54.8 58.4,71.8 55.8,85.2 55.8,85.2 64.8,65.2 72.4,38.6 72.4,38.6 64.8',casque:'71.8 29.0,85.2 29.0,85.2 55.8,71.8 55.8',rg:'85.2 29.0,100.0 29.0,100.0 64.8,85.2 64.8',slogan:'0.0 72.4,100.0 72.4,100.0 88.0,0.0 88.0',lignes:'0.0 88.0,100.0 88.0,100.0 100.0,0.0 100.0'};

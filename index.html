@@ -1203,21 +1203,12 @@
   .brand .labd-mark{width:112px; margin:3px 0; flex:none; transition:width .35s ease;}
   header.nav.nav-compact .brand .labd-mark{width:92px;}
   .brand .brand-name{display:none;}
-  .labd-mark i{-webkit-mask:linear-gradient(#000,#000) 0 100%/100% 100% no-repeat; mask:linear-gradient(#000,#000) 0 100%/100% 100% no-repeat;}
-  .mk-in .labd-mark i.g-sol{animation:gcTrace 0.52s ease-out 0.00s both !important;}
-  .mk-in .labd-mark i.g-pont{animation:gcMonte 0.59s ease-out 0.39s both !important;}
-  .mk-in .labd-mark i.g-toit{animation:gcPose 0.45s cubic-bezier(.3,1.5,.5,1) 0.85s both !important;}
-  .mk-in .labd-mark i.g-l{animation:gcPose 0.39s cubic-bezier(.3,1.5,.5,1) 1.17s both !important;}
-  .mk-in .labd-mark i.g-b{animation:gcPose 0.39s cubic-bezier(.3,1.5,.5,1) 1.37s both !important;}
-  .mk-in .labd-mark i.g-d{animation:gcPose 0.39s cubic-bezier(.3,1.5,.5,1) 1.56s both !important;}
-  .mk-in .labd-mark i.g-route{animation:gcRoute 0.72s linear 1.89s both !important;}
-  .mk-in .labd-mark i.g-arc{animation:gcTrace 0.78s ease-in-out 2.47s both !important;}
-  .mk-in .labd-mark i.g-casque{animation:gcPose 0.45s cubic-bezier(.3,1.7,.5,1) 3.12s both !important;}
-  .mk-in .labd-mark i.g-rg{animation:gcGlisse 0.39s ease-out 3.44s both !important;}
   @keyframes gcTrace{from{-webkit-mask-size:0% 100%; mask-size:0% 100%}to{-webkit-mask-size:100% 100%; mask-size:100% 100%}}
   @keyframes gcRoute{from{-webkit-mask-size:39% 100%; mask-size:39% 100%}to{-webkit-mask-size:100% 100%; mask-size:100% 100%}}
   @keyframes gcMonte{from{-webkit-mask-size:100% 0%; mask-size:100% 0%}to{-webkit-mask-size:100% 100%; mask-size:100% 100%}}
-  @keyframes gcPose{from{opacity:0; transform:translateY(-55%)}to{opacity:1; transform:none}}
+  @keyframes gcWipe{from{clip-path:polygon(var(--cp0))}to{clip-path:polygon(var(--cp1))}}
+  @keyframes gcRise{from{opacity:0; transform:translateY(40%)}to{opacity:1; transform:none}}
+  @keyframes gcPose{0%{opacity:0; transform:translateY(-45%)}60%{opacity:1}100%{opacity:1; transform:none}}
   @keyframes gcGlisse{from{opacity:0; transform:translateX(18%)}to{opacity:1; transform:none}}
 </style>
 <style>.mk-in .labd-mark, .fs-mark.mk-in > span.labd-mark{animation:none !important;}</style>
@@ -1229,13 +1220,30 @@
   @media (orientation:landscape) and (max-height:520px){ #fsViewer .fs-band{display:none !important;} }
 </style>
 <style>
-  .mk-in .labd-mark i.g-slogan{animation:gcTrace .7s ease-out 3.7s both !important;}
-  .mk-in .labd-mark i.g-lignes{animation:gcTrace .6s ease-in-out 4.3s both !important;}
 </style>
 <style>
   .watermark:not(.watermark-large) .labd-mark{--labd-m:var(--labd-s);}
   #fsViewer .fs-band{display:none !important;}
   .brand, .brand-block, header.nav .nav-inner{overflow:visible;}
+</style>
+<style>.mk-in .labd-mark i{will-change:transform,opacity,clip-path;}</style>
+<style>
+  .mk-in .labd-mark i.g-sol{animation:gcWipe .5s ease-out 0s both !important;}
+  .mk-in .labd-mark i.g-piles{animation:gcRise .7s cubic-bezier(.2,.8,.2,1) .3s both !important;}
+  .mk-in .labd-mark i.g-tablier{animation:gcDepose 1s cubic-bezier(.25,.6,.3,1) .9s both !important;}
+  .mk-in .labd-mark i.g-toit{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 1.5s both !important;}
+  .mk-in .labd-mark i.g-l{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 1.75s both !important;}
+  .mk-in .labd-mark i.g-b{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 1.95s both !important;}
+  .mk-in .labd-mark i.g-d{animation:gcPose .6s cubic-bezier(.22,1.25,.36,1) 2.15s both !important;}
+  .mk-in .labd-mark i.g-route{animation:gcWipe .75s linear 2.5s both !important;}
+  .mk-in .labd-mark i.g-arc{animation:gcWipe .8s ease-in-out 3.05s both !important;}
+  .mk-in .labd-mark i.g-casque{animation:gcPose .5s cubic-bezier(.3,1.7,.5,1) 3.6s both !important;}
+  .mk-in .labd-mark i.g-rg{animation:gcGlisse .4s ease-out 3.9s both !important;}
+  .mk-in .labd-mark i.g-slogan{animation:gcWipe .7s ease-out 4.2s both !important;}
+  .mk-in .labd-mark i.g-lignes{animation:gcWipe .6s ease-in-out 4.7s both !important;}
+  @keyframes gcDepose{from{opacity:0; transform:translateY(-75%)}35%{opacity:1}to{opacity:1; transform:none}}
+  .brand .labd-mark{--labd-m:var(--labd-s);}
+  .modal-box.lb .watermark-large{top:1px !important; right:3px !important;}
 </style>
 </head>
 <body>
@@ -2015,7 +2023,7 @@ function markCycleStart(layer){
     const w = parseFloat(getComputedStyle(frame).getPropertyValue('--fs-w')) || frame.clientWidth || 360;
     const im = big.querySelector('.labd-mark');
     const lb = (im && im.offsetWidth) || Math.max(44, w * 0.085), lc = Math.max(22, Math.min(32, w * 0.028));
-    frame.style.setProperty('--mk-k', '0.64');
+    frame.style.setProperty('--mk-k', '0.55');
     const fx = big.querySelector(':scope > .mk-fx'); if(fx) fx.style.setProperty('--lg', lb + 'px');
   };
   setK();
@@ -2036,7 +2044,7 @@ function markCycleStart(layer){
       st.phase = 'pre'; st.until = st.played + 300;
       layer.classList.add('mk-focus');
     } else if(st.phase === 'pre' && st.played >= st.until){                    // puis le logo grandit (même logo, qui s'agrandit depuis le coin)
-      st.phase = 'in'; st.until = st.played + 2400 + Math.max(2800, Math.min(5000, D * 30));
+      st.phase = 'in'; st.until = st.played + 2400 + Math.max(3600, Math.min(5800, D * 30));
       big.classList.add('mk-in');
     } else if(st.phase === 'in' && st.played >= st.until){                     // il se réduit de nouveau
       st.phase = 'out'; st.until = st.played + 1400;
@@ -5433,18 +5441,20 @@ const LABD_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5
   ['s', 'm', 'l'].forEach(k => document.documentElement.style.setProperty('--labd-' + k, 'url("' + svgUrl + '")'));
   const im = new Image();
   im.onload = function(){
-    [['s', 320], ['m', 720], ['l', 1400]].forEach(function(z){
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    [['s', Math.round(130 * dpr)], ['m', Math.round(380 * dpr)], ['l', 1400]].forEach(function(z){
       const c = document.createElement('canvas'); c.width = z[1]; c.height = Math.round(z[1] / 1.84);
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+      if(z[0] === 's'){ x.save(); x.beginPath(); x.rect(0, c.height * 0.71, c.width, c.height); x.clip(); [[.6,0],[-.6,0],[0,.6],[0,-.6]].forEach(function(o){ x.drawImage(im, o[0], o[1], c.width, c.height); }); x.restore(); }
       c.toBlob(function(b){ if(!b) return; const u = URL.createObjectURL(b); if(z[0] === 'l') window.LABD_RASTER = u; document.documentElement.style.setProperty('--labd-' + z[0], 'url("' + u + '")'); }, 'image/png');
     });
   };
   im.src = svgUrl;
 })();
 function labdSpan(){
-  const parts = {arc:'0.0 0.0,100.0 0.0,100.0 29.0,0.0 29.0',toit:'15.0 29.0,41.3 29.0,41.3 50.0,15.0 50.0',pont:'15.0 50.0,41.3 50.0,41.3 64.8,15.0 64.8',l:'0.0 29.0,15.0 29.0,15.0 64.8,0.0 64.8',sol:'0.0 64.8,38.6 64.8,38.6 72.4,0.0 72.4',b:'41.4 29.0,54.8 29.0,54.8 58.4,44.2 64.8,41.4 64.8',d:'54.8 29.0,71.8 29.0,71.8 55.8,54.8 58.4',route:'41.4 64.8,44.2 64.8,54.8 58.4,71.8 55.8,85.2 55.8,85.2 64.8,65.2 72.4,38.6 72.4,38.6 64.8',casque:'71.8 29.0,85.2 29.0,85.2 55.8,71.8 55.8',rg:'85.2 29.0,100.0 29.0,100.0 64.8,85.2 64.8',slogan:'0.0 72.4,100.0 72.4,100.0 88.0,0.0 88.0',lignes:'0.0 88.0,100.0 88.0,100.0 100.0,0.0 100.0'};
+  const parts = {arc:'0.0 0.0,100.0 0.0,100.0 29.0,24.8 29.0,17.6 48.6,12.5 48.6,12.5 29.0,0.0 29.0',toit:'24.8 29.0,41.3 29.0,41.3 48.0,17.6 48.0',l:'0.0 29.0,12.5 29.0,12.5 58.0,15.0 58.0,15.0 64.8,0.0 64.8',sol:'0.0 64.8,38.6 64.8,38.6 72.4,0.0 72.4',piles:'15.0 55.6,41.3 55.6,41.3 64.8,15.0 64.8',tablier:'15.0 48.0,41.3 48.0,41.3 55.6,15.0 55.6',b:'41.4 29.0,54.8 29.0,54.8 58.4,44.2 64.8,41.4 64.8',d:'54.8 29.0,71.8 29.0,71.8 55.8,54.8 58.4',route:'41.4 64.8,44.2 64.8,54.8 58.4,71.8 55.8,85.2 55.8,85.2 64.8,65.2 72.4,38.6 72.4,38.6 64.8',casque:'71.8 29.0,85.2 29.0,85.2 55.8,71.8 55.8',rg:'85.2 29.0,100.0 29.0,100.0 64.8,85.2 64.8',slogan:'0.0 72.4,100.0 72.4,100.0 88.0,0.0 88.0',lignes:'0.0 88.0,100.0 88.0,100.0 100.0,0.0 100.0'};
   return '<span class="labd-mark" role="img" aria-label="LABD Org">' + Object.keys(parts).map((k, n) =>
-    '<i class="g-' + k + '" style="--i:' + n + ';--dx:' + (n % 2 ? 2 : -2) + 'em;--dy:' + (n % 3 ? -2 : 2) + 'em;--r:' + (n % 2 ? 160 : -160) + 'deg;clip-path:polygon(' + parts[k].split(',').map(q => q.split(' ').map(v => v + '%').join(' ')).join(',') + ')"></i>').join('') + '</span>';
+    '<i class="g-' + k + '" style="--i:' + n + ';--dx:' + (n % 2 ? 2 : -2) + 'em;--dy:' + (n % 3 ? -2 : 2) + 'em;--r:' + (n % 2 ? 160 : -160) + 'deg;--cp1:' + parts[k].split(',').map(q => q.split(' ').map(v => v + '%').join(' ')).join(',') + ';--cp0:' + (mx => parts[k].split(',').map(q => mx + '% ' + q.split(' ')[1] + '%').join(','))(Math.min.apply(null, parts[k].split(',').map(q => parseFloat(q)))) + ';clip-path:polygon(var(--cp1))"></i>').join('') + '</span>';
 }
 (function(){ const h = document.getElementById('headerLogoImg'); if(h) h.innerHTML = labdSpan().replace(/^<span[^>]*>|<\/span>$/g, ''); })();
 function lightboxWatermarkHTML(){
@@ -11324,6 +11334,8 @@ o2f8POn0Z74p0OS+KSfgvaj+zrxBouw+hDp+O+9ZWr7mNMI+kikxvKcxib6pjpA9VHT1vw==
       resetMark(mark);
       var maxSh = 0; faces.forEach(function(f){ if(f.sh > maxSh) maxSh = f.sh; });
       faces = faces.filter(function(f){ return !(f.sh >= 0) || f.sh >= 0.4 * maxSh; });   // les visages flous (arrière-plan, chaise…) ne comptent pas
+      var maxQ = 0, maxA = 0; faces.forEach(function(f){ if(f.q > maxQ) maxQ = f.q; if(f.w * f.h > maxA) maxA = f.w * f.h; });
+      faces = faces.filter(function(f){ return f.w * f.h >= 0.2 * maxA && (f.q == null || f.q >= 0.5 * maxQ); });
       if(!faces.length) return;
       var R = photo.getBoundingClientRect(), mr = mark.getBoundingClientRect();
       if(!R.width || !R.height || !mr.width) return;

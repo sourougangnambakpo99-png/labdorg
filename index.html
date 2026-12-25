@@ -4262,6 +4262,43 @@ async function movePromotionMember(num, dir){
   await storageSet('promotions', DATA.promotions);
   renderBureau(); renderAdminContent();
 }
+/* Photos enregistrées mais rattachées à personne (ancien numéro) : on peut les redonner à la bonne personne */
+function orphanPhotos(){
+  const live = new Set();
+  getBureauList().forEach(m => live.add('bureau|' + m.num)); getMembresList().forEach(m => live.add('member|' + m.num));
+  Object.values(DATA.promotions || {}).forEach(p => { (p.bureau || []).forEach(m => live.add('bureau|' + p.id + '_' + m.num)); (p.membres || []).forEach(m => live.add('member|' + p.id + '_' + m.num)); });
+  const out = [];
+  Object.keys(DATA.bureauPhotos || {}).forEach(k => { if(DATA.bureauPhotos[k] && !live.has('bureau|' + k)) out.push({ store: 'bureau', key: k, src: DATA.bureauPhotos[k] }); });
+  Object.keys(DATA.memberPhotos || {}).forEach(k => { if(DATA.memberPhotos[k] && !live.has('member|' + k)) out.push({ store: 'member', key: k, src: DATA.memberPhotos[k] }); });
+  return out;
+}
+function peopleWithoutPhoto(){
+  const res = [];
+  const add = (list, store, promoId, tag) => (list || []).forEach(m => {
+    if(!m.nom) return;
+    const key = memberKeyOf(promoId, m.num), map = store === 'bureau' ? DATA.bureauPhotos : DATA.memberPhotos;
+    if(!map[key] && !m.photo) res.push({ label: tag + m.nom, val: store + '|' + key });
+  });
+  add(getBureauList(), 'bureau', '__main__', ''); add(getMembresList(), 'member', '__main__', '');
+  Object.values(DATA.promotions || {}).forEach(p => { add(p.bureau, 'bureau', p.id, '(' + (p.nom || p.id) + ') '); add(p.membres, 'member', p.id, '(' + (p.nom || p.id) + ') '); });
+  return res;
+}
+function orphanPhotosHTML(){
+  const orph = orphanPhotos(); window.__orph = orph;
+  const people = peopleWithoutPhoto();
+  if(!orph.length) return '<details class="check-step" style="margin-top:18px;"><summary>Retrouver des photos perdues</summary><p class="form-note">Aucune photo non rattachée n\'a été trouvée.</p></details>';
+  const opts = '<option value="">Choisir la personne…</option>' + people.map(x => `<option value="${escAttr(x.val)}">${escAttr(x.label)}</option>`).join('');
+  return `<details class="check-step" style="margin-top:18px;" open><summary>Retrouver des photos perdues (${orph.length})</summary><p class="form-note">Ces photos sont enregistrées mais ne sont rattachées à personne. Choisis à qui la redonner.</p><div style="display:flex; flex-wrap:wrap; gap:14px;">${orph.map((o, i) => `<div style="width:130px; text-align:center;"><img src="${o.src}" alt="" style="width:84px; height:84px; border-radius:50%; object-fit:cover; border:1px solid var(--line);"><select id="orph-${i}" style="width:100%; margin-top:6px;">${opts}</select><button class="btn-ghost" style="margin-top:6px; border-color:var(--line); color:var(--ink);" onclick="assignOrphan(${i})">Utiliser</button></div>`).join('')}</div></details>`;
+}
+async function assignOrphan(i){
+  const o = (window.__orph || [])[i], sel = document.getElementById('orph-' + i);
+  if(!o || !sel || !sel.value) return;
+  const [store, ...rest] = sel.value.split('|'), key = rest.join('|');
+  const map = store === 'bureau' ? DATA.bureauPhotos : DATA.memberPhotos;
+  map[key] = o.src;
+  await mapSetItem(store === 'bureau' ? 'bureau-photos' : 'member-photos', key, o.src);
+  renderBureau(); renderAdminContent();
+}
 /* Retrouve la photo d'une personne qui a changé de liste (même nom, ancien numéro) */
 function healPhotos(persist){
   const all = [];
@@ -7035,6 +7072,7 @@ function renderAdminContent(){
       <p class="form-note" style="margin-bottom:14px;">Changez la photo directement depuis la section Bureau du site (icône sur chaque carte, visible tant que l'admin est actif).</p>
       ${memberFormHTML('mb', editingM, editingMCat, !!(editingM && !isExtra), 'saveMember()', "editingMemberNum=null; renderAdminContent();")}
       <div class="check-step" style="margin-top:18px;"><p class="form-note">Ce bouton envoie un mail de test à chaque adresse du bureau pour vérifier qu'il arrive bien.</p><button class="btn-ghost" style="border-color:var(--line); color:var(--ink);" onclick="testBureauMails('__main__')">Tester les mails du bureau</button></div>
+      ${orphanPhotosHTML()}
       ${memberListHTML(allBureau, allMembres, 'editMember', 'removeMember', 'moveMainEntry', true)}`;
   }
   if(adminTab === 'acces' && isOwner()){

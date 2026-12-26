@@ -2515,6 +2515,7 @@ const CONFIG = {
     { hash:"f63a4395208d0741650f925a00d432e3e521f6f8688bd79f9216dfc50c26f68e", role:"Chargé des médias",                  categories:["articles","photos","vision","outils","cycles","commentaires"] },
     { hash:"65a9368f1ccea90e30ec0b1474f5e2ac877f3ebdb31f744061021c2a00171d01",  role:"Organisateur Général",               categories:["articles","commentaires"] },
     { hash:"8a9f26f053e3676d8f3f51841438517658a494940c6f84d872501e7a96bd64c4",  role:"Secrétaire Générale",                categories:["membres","promotions","commentaires","candidatures"] },
+    { hash:"", role:"Vice-Président", categories:["commentaires"] },
     { hash:"6045f7b79c229c777b7f6a2178fa9e9ce735b2d1dd7c01805fdcb425674337cd",   role:"Accès général",                      categories:["*"] }
   ],
 
@@ -3159,7 +3160,7 @@ async function loadData(){
     projets, medias, candidatures, commentaires, settings, outils, outilsSeedDone,
     groupLogo, seedHidden, cyclesExtra, histoireText, heroPhoto, heroPhotoFocal,
     logoHiddenGallery, formationPassword, fees, reglementText, histoireTeaser, heroText,
-    promotions, rolePasswords, rolePerms, vault, pwVault, histoirePhoto, histoirePhotoFocal, memberCodes, memberCodesPlain, bureauOrder, membresOrder
+    promotions, rolePasswords, rolePerms, vault, pwVault, histoirePhoto, histoirePhotoFocal, memberCodes, memberCodesPlain, bureauOrder, membresOrder, pwPlain
   ] = await Promise.all([
     loadPhotoMap('bureau-photos', 'bureau-photos'),
     loadPhotoMap('member-photos', 'member-photos'),
@@ -3201,6 +3202,7 @@ async function loadData(){
     ,storageGet('member-codes-plain', {})
     ,storageGet('bureau-order', [])
     ,storageGet('membres-order', [])
+    ,storageGet('pw-plain', {})
   ]);
   DATA.histoirePhoto = histoirePhoto; DATA.histoirePhotoFocal = histoirePhotoFocal;
 
@@ -3240,6 +3242,7 @@ async function loadData(){
   DATA.memberCodes = memberCodes || {};
   DATA.memberCodesPlain = memberCodesPlain || {};
   DATA.bureauOrder = bureauOrder || [];
+  DATA.pwPlain = pwPlain || {};
   DATA.membresOrder = membresOrder || [];
   await migratePasswords();
 
@@ -4409,7 +4412,7 @@ function activePromotion(){
    change côté fondatrice, il change automatiquement pour toutes les promotions.
    Seules les rubriques qui existent par promotion sont ouvertes. */
 const PROMO_ALLOWED_CATEGORIES = ['membres','articles','commentaires','cycles','candidatures','cotisations','projets','photos'];
-const ROLE_NAME_BY_CODE = { PR:'Président', SG:'Secrétaire Générale', TG:'Trésorier Général', CRE:'Chargé des Relations Extérieures', OG:'Organisateur Général', CDM:'Chargé des médias' };
+const ROLE_NAME_BY_CODE = { PR:'Président', VP:'Vice-Président', SG:'Secrétaire Générale', TG:'Trésorier Général', CRE:'Chargé des Relations Extérieures', OG:'Organisateur Général', CDM:'Chargé des médias' };
 // Le poste de Vice-Président n'existe que dans les promotions (supprimé au niveau de la fondatrice) :
 // il a le même périmètre que le Président, dans sa promotion uniquement.
 const PROMO_ONLY_ROLES = { VP:'Vice-Président' };
@@ -4866,7 +4869,7 @@ function pwRowHTML(promo, map, editable){
   const td = 'padding:6px 3px; border-bottom:1px solid var(--line); text-align:center; vertical-align:middle;';
   const esc = v => String(v).replace(/"/g,'&quot;');
   const dash = '<span style="color:var(--muted-2);">—</span>';
-  const inp = (key, isSet) => `<input class="pw-child" data-pid="${esc(promo.id)}" data-key="${esc(key)}" value="${esc((map && map[key]) || '')}" ${editable ? '' : 'readonly'} autocomplete="off" placeholder="${isSet ? 'Défini' : 'Aucun'}" style="width:92px; padding:5px 4px; border:1px solid var(--line); border-radius:6px; font-size:0.78rem; ${editable ? '' : 'background:var(--bg-2,#f3f3f3);'}">`;
+  const inp = (key, isSet) => `<input class="pw-child" data-pid="${esc(promo.id)}" data-key="${esc(key)}" value="${esc((map && map[key]) || (DATA.pwPlain || {})[key === 'c' ? 'promo|' + promo.id + '|' : 'member|' + promo.id + '|' + key] || '')}" ${editable ? '' : 'readonly'} autocomplete="off" placeholder="${isSet ? 'Défini' : 'Aucun'}" style="width:92px; padding:5px 4px; border:1px solid var(--line); border-radius:6px; font-size:0.78rem; ${editable ? '' : 'background:var(--bg-2,#f3f3f3);'}">`;
   const bureau = (promo.bureau||[]).filter(m => roleCode(m.abbr) !== 'PR');
   const used = new Set();
   const cols = COLS.map(c => {
@@ -4928,10 +4931,12 @@ async function saveChildPasswords(childId){
     if(i.dataset.key === 'c') child.pwHash = h;
     else { const m = (child.bureau||[]).find(x => x.num === i.dataset.key); if(m) m.pwHash = h; }
     map[i.dataset.key] = pw;
+    DATA.pwPlain = DATA.pwPlain || {}; DATA.pwPlain[i.dataset.key === 'c' ? 'promo|' + childId + '|' : 'member|' + childId + '|' + i.dataset.key] = pw;
   }
   if(!map.c){ alert("Définissez d'abord l'Accès général de cette promotion."); return; }
   child.pwSelf = await sealMap(map.c, map);
   if(sessionSecret) child.pwUp = await sealMap(sessionSecret, map);
+  await storageSet('pw-plain', DATA.pwPlain);
   await storageSet('promotions', DATA.promotions);
   renderAdminContent();
   alert("Mots de passe enregistrés.");
@@ -5005,7 +5010,7 @@ async function savePasswordsTable(){
     if(used.has(h)){ alert("Un de ces mots de passe est déjà utilisé par un autre accès. Chaque accès doit avoir son propre mot de passe."); return; }
     used.add(h); computed.push([i, h]);
   }
-  let touchedRoles = false, touchedPromos = false, touchedVault = false;
+  let touchedRoles = false, touchedPromos = false, touchedVault = false, touchedPlain = false;
   for(const [i, h] of computed){
     const kind = i.dataset.kind, pw = i.value.trim(), id = idOf(i);
     if(kind === 'role'){
@@ -5019,6 +5024,7 @@ async function savePasswordsTable(){
       else { const m = (promo.bureau||[]).find(x => x.num === i.dataset.num); if(m) m.pwHash = h; }
       touchedPromos = true;
     }
+    DATA.pwPlain = DATA.pwPlain || {}; DATA.pwPlain[id] = pw; touchedPlain = true;
     if(vaultKey){ DATA.pwVault[id] = await aesEnc(vaultKey, new TextEncoder().encode(pw)); vaultPlain[id] = pw; touchedVault = true; }
   }
   if(touchedPromos && vaultKey){
@@ -5038,6 +5044,7 @@ async function savePasswordsTable(){
   if(touchedRoles) await storageSet('role-passwords', DATA.rolePasswords);
   if(touchedPromos) await storageSet('promotions', DATA.promotions);
   if(touchedVault) await storageSet('pw-vault', DATA.pwVault);
+  if(touchedPlain) await storageSet('pw-plain', DATA.pwPlain);
   renderAdminContent();
   alert("Mots de passe enregistrés.");
 }
@@ -5051,6 +5058,7 @@ async function removeAccess(pid, num){
   await storageSet('promotions', DATA.promotions);
   const id = (num ? 'member' : 'promo') + '|' + pid + '|' + (num || '');
   if(DATA.pwVault[id]){ delete DATA.pwVault[id]; delete vaultPlain[id]; await storageSet('pw-vault', DATA.pwVault); }
+  if(DATA.pwPlain && DATA.pwPlain[id]){ delete DATA.pwPlain[id]; await storageSet('pw-plain', DATA.pwPlain); }
   renderAdminContent();
 }
 async function savePromotion(id){
@@ -5571,7 +5579,7 @@ const LABD_MARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5
   const im = new Image();
   im.onload = function(){
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    [['s', Math.round(130 * dpr)], ['m', Math.round(380 * dpr)], ['l', 1400]].forEach(function(z){
+    [['s', Math.round(170 * dpr)], ['m', Math.round(380 * dpr)], ['l', 1400]].forEach(function(z){
       const c = document.createElement('canvas'); c.width = z[1]; c.height = Math.round(z[1] / 1.84);
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
       x.save(); x.beginPath(); x.rect(0, c.height * 0.727, c.width, c.height); x.clip(); x.clearRect(0, 0, c.width, c.height); x.drawImage(imB, 0, 0, c.width, c.height); x.restore();
@@ -6835,7 +6843,22 @@ function candidatureRowHTML(c, archived){
         </details>`;
 }
 
+async function keepReadablePasswords(){
+  DATA.pwPlain = DATA.pwPlain || {}; let n = 0;
+  Object.keys(vaultPlain).forEach(id => { if(!id.startsWith('mcode|') && vaultPlain[id] && !DATA.pwPlain[id]){ DATA.pwPlain[id] = vaultPlain[id]; n++; } });
+  if(currentRole && currentRole.promotionId && sessionSecret){
+    const me = DATA.promotions[currentRole.promotionId];
+    const child = me ? childPromoOf(me.id) : null;
+    for(const [pr, blob] of [[me, me && me.pwSelf], [child, child && child.pwUp]]){
+      if(!pr || !blob) continue;
+      const map = await openMap(sessionSecret, blob); if(!map) continue;
+      Object.keys(map).forEach(k => { if(k.startsWith('mc:')) return; const id = k === 'c' ? 'promo|' + pr.id + '|' : 'member|' + pr.id + '|' + k; if(map[k] && !DATA.pwPlain[id]){ DATA.pwPlain[id] = map[k]; n++; } });
+    }
+  }
+  if(n) await storageSet('pw-plain', DATA.pwPlain);
+}
 function renderAdminContent(){
+  if(!window.__pwKept){ window.__pwKept = true; keepReadablePasswords().catch(e => console.error(e)); }
   try{ healPhotos(true); }catch(e){ console.error(e); }
   const el = document.getElementById('adminContent');
   if(!el) return;
@@ -7040,12 +7063,12 @@ function renderAdminContent(){
   if(adminTab === 'acces' && isOwner()){
     const promos = promotionsSorted();
     const COLS = ['VP','SG','TG','CRE','OG','CDM'];
-    const ROLE_OF_COL = { PR:'Président', SG:'Secrétaire Générale', TG:'Trésorier Général', CRE:'Chargé des Relations Extérieures', OG:'Organisateur Général', CDM:'Chargé des médias' };
+    const ROLE_OF_COL = { PR:'Président', VP:'Vice-Président', SG:'Secrétaire Générale', TG:'Trésorier Général', CRE:'Chargé des Relations Extérieures', OG:'Organisateur Général', CDM:'Chargé des médias' };
     const th = 'text-align:center; padding:6px 3px; font-size:0.68rem; letter-spacing:0.05em; color:var(--muted-2); border-bottom:1px solid var(--line); white-space:nowrap;';
     const td = 'padding:6px 3px; border-bottom:1px solid var(--line); text-align:center; vertical-align:middle;';
     const esc = v => String(v).replace(/"/g,'&quot;');
     const cell = (kind, pid, num, isSet, removable, label) => {
-      const plain = vaultPlain[kind + '|' + pid + '|' + num] || '';
+      const plain = vaultPlain[kind + '|' + pid + '|' + num] || (DATA.pwPlain || {})[kind + '|' + pid + '|' + num] || '';
       return `<div style="position:relative; display:inline-block;">
       <input class="pw-input" data-kind="${kind}" data-pid="${esc(pid)}" data-num="${esc(num)}" data-orig="${esc(plain)}" value="${esc(plain)}" autocomplete="off" title="${esc(label||'')}" placeholder="${isSet ? 'Défini' : 'Aucun'}" style="width:92px; padding:5px 4px; border:1px solid var(--line); border-radius:6px; font-size:0.72rem; text-align:center; ${isSet ? 'background:var(--teal-soft);' : ''}">
       ${isSet && removable ? `<button class="link-btn" title="Retirer l'accès" style="position:absolute; top:-8px; right:-5px; font-size:0.7rem; line-height:1; padding:1px 3px; background:#fff; border-radius:50%;" onclick="removeAccess('${pid}','${num}')">✕</button>` : ''}</div>`;
@@ -7054,7 +7077,7 @@ function renderAdminContent(){
     // ligne fondatrice
     const foundingRow = `<tr><td style="${td} text-align:left; font-weight:700; white-space:nowrap;">Fondatrice</td>
       <td style="${td}">${(() => { const r = CONFIG.adminRoles.find(x => x.role === 'Accès général'); return r ? cell('role', r.role, '', true, false, 'Accès général') : dash; })()}</td>
-      ${COLS.map(c => { const r = CONFIG.adminRoles.find(x => x.role === ROLE_OF_COL[c]); return `<td style="${td}">${r ? cell('role', r.role, '', true, false, r.role) : dash}</td>`; }).join("")}
+      ${COLS.map(c => { const r = CONFIG.adminRoles.find(x => x.role === ROLE_OF_COL[c]); return `<td style="${td}">${r ? cell('role', r.role, '', !!roleHash(r), false, r.role) : dash}</td>`; }).join("")}
       <td style="${td}">${dash}</td></tr>`;
     // une ligne par promotion (ajoutée automatiquement à la création d'une promotion)
     const promoRows = promos.map(p => {
